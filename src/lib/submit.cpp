@@ -210,8 +210,10 @@ void Submit::handshake() {
     auth_hash.addData(QString(context.password_hash + time_str).toLocal8Bit());
     QString auth = QString(auth_hash.result().toHex());
 
-    QUrl url_handshake = QString("http://%1/?hs=true&p=%2&c=%3&v=%4&u=%5&t=%6&a=%7")
-                             .arg(context.host, PROTOCOL_VERSION, CLIENT_ID, CLIENT_VERSION,
+    const QString scheme =
+        index == CONFIG_LIBREFM && context.host == LIBRE_FM_HOST ? QStringLiteral("https") : QStringLiteral("http");
+    QUrl url_handshake = QString("%1://%2/?hs=true&p=%3&c=%4&v=%5&u=%6&t=%7&a=%8")
+                             .arg(scheme, context.host, PROTOCOL_VERSION, CLIENT_ID, CLIENT_VERSION,
                                   QString::fromLatin1(QUrl::toPercentEncoding(context.username)), time_str, auth);
 
     emit add_log(LOG_DEBUG, QString("%1: Time: %2").arg(SITE_NAME[index], time_str));

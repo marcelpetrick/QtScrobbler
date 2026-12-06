@@ -9,6 +9,32 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## Libre.fm handshake investigation — 2026-12-06
+
+- [x] Trace built-in and custom sites for issue #11. Both GUI and CLI use the
+      compiled-in Libre.fm host. Existing settings store the account fields,
+      while host persistence is limited to custom sites.
+- [x] Probe the documented legacy services without credentials or submission.
+      `https://libre.fm/` reached the legacy handshake and returned BADAUTH.
+      HTTP on that host redirected to HTTPS. The old turtle host also responded
+      from this machine, so the exact reported failure could not be reproduced.
+      Last.fm's documented legacy endpoint responded, and ListenBrainz's custom
+      compatibility proxy rejected the credential-free HTTP handshake.
+      Libre.fm's published source routes the root 1.2 handshake and advertises
+      matching submission endpoints. No authenticated track was sent.
+- [x] Use the verified Libre.fm hostname directly over HTTPS for the built-in
+      site. The proxy regression failed on the original HTTP request. The
+      patch preserves plain HTTP for custom hosts and explicit fixture overrides.
+      Independent review caught the initial same-host Custom regression risk.
+      The narrowed guard and its matching test address that finding.
+- [x] Run the 0.15.16 quick gate. `./localPipeline.sh --quick --noRun --noOpen`
+      passed **29/29 CTests** with Qt 6.12.1. Both focused proxy rows passed,
+      including verification that the failed handshake leaves the track unsent.
+      Local reports are in `~/.cache/qs-gate-issue11-quick`.
+- [ ] Review the change independently, run local and PR checks, merge the
+      linked PR, verify main CI, and follow up on the issue. The complete
+      local application gate is in `~/.cache/qs-gate-issue11-full`.
+
 ## Remaining work — 2026-11-28 (resume here)
 
 State: `main` at 0.15.15 equals `origin/main`; CI is green through 0.15.14

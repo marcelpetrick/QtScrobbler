@@ -25,7 +25,7 @@
 #include "common.h"
 
 #define LAST_FM_HOST "post.audioscrobbler.com"
-#define LIBRE_FM_HOST "turtle.libre.fm"
+#define LIBRE_FM_HOST "libre.fm"
 
 struct site_conf {
     QString conf_name;
