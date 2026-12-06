@@ -1,3 +1,6 @@
+* version 0.15.16 (2026-12-06)
+- Use HTTPS at libre.fm for the built-in Libre.fm handshake.
+
 * version 0.15.15 (2026-11-28)
 - Plan: document the remaining work and the local housekeeping.
 

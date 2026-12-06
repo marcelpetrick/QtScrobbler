@@ -2,6 +2,7 @@
 #include <QCryptographicHash>
 #include <QNetworkProxy>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QUrlQuery>
 #include <QtTest>
@@ -37,6 +38,47 @@ class SubmitTest : public QObject {
     void init() { QTest::failOnWarning(QRegularExpression(".*")); }
 
     void initTestCase() { QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy); }
+
+    void libreFmHandshakeUsesHttps_data() {
+        QTest::addColumn<int>("site");
+        QTest::newRow("builtin") << int(CONFIG_LIBREFM);
+        QTest::newRow("custom") << int(CONFIG_CUSTOM);
+    }
+
+    void libreFmHandshakeUsesHttps() {
+        QFETCH(int, site);
+        HttpFixture proxy;
+        QVERIFY(proxy.isListening());
+        proxy.respond = [](const HttpFixture::Request&) { return HttpFixture::Response{{}, 403}; };
+        const auto previousProxy = QNetworkProxy::applicationProxy();
+        const auto restoreProxy = qScopeGuard([&] { QNetworkProxy::setApplicationProxy(previousProxy); });
+        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", proxy.serverPort()));
+
+        auto entries = tracks(1);
+        QMutex mutex;
+        auto parameters = context(proxy, entries, mutex);
+        parameters.host = site == CONFIG_LIBREFM ? LIBRE_FM_HOST : "libre.fm";
+        parameters.site_index = site;
+        Submit submit(site);
+        QVERIFY(submit.init(parameters));
+        QSignalSpy failure(&submit, &Submit::signalHandshakeFailure);
+        submit.do_submit();
+
+        QTRY_COMPARE_WITH_TIMEOUT(proxy.requests.size(), 1, 2000);
+        const auto& request = proxy.requests.first();
+        if (site == CONFIG_LIBREFM) {
+            QCOMPARE(request.method, "CONNECT");
+            QCOMPARE(request.target, "libre.fm:443");
+            QVERIFY(request.body.isEmpty());
+        } else {
+            QCOMPARE(request.method, "GET");
+            const auto url = QUrl::fromEncoded(request.target);
+            QCOMPARE(url.scheme(), "http");
+            QCOMPARE(url.host(), "libre.fm");
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(failure.size(), 1, 2000);
+        QCOMPARE(entries.first().sent[site], SENT_UNSENT);
+    }
 
     void batching_data() {
         QTest::addColumn<int>("count");
