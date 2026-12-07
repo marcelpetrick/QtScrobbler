@@ -1,4 +1,4 @@
-.TH QTSCROB 1 "April 23, 2010"
+.TH QTSCROB 1 "December 7, 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -26,20 +26,17 @@ This program follows the usual GNU command line syntax, with long
 options starting with two dashes ('-').
 A summary of options is included below.
 .TP
-.B \-c, \-\-config
-Optional location of the config file. If this is not specified, then
-.B qtscrob
-will use the default platform specific location for its config file, e.g. 
-~/.config/qtscrob.conf on Linux, the Registry on Windows, etc. Specifying
-a config location allows
-.B qtscrob
-to run in a portable mode.
+.B \-c, \-\-config=PATH
+Optional configuration file path. By default, Linux uses
+\fB$XDG_CONFIG_HOME/qtscrob/qtscrob.conf\fR or
+\fB~/.config/qtscrob/qtscrob.conf\fR when the variable is unset. Windows
+uses \fB%APPDATA%/qtscrob/qtscrob.ini\fR.
 .TP
 .B \-h, \-\-help
 Show summary of options.
 .TP
 .B \-v, \-\-verbose <level>
-Output verbosity level
+Output verbosity: 0 (error), 1 (info), 2 (debug), or 3 (trace).
 .br
 .SH "DESCRIPTION"
 .B QTScrobbler
@@ -48,8 +45,8 @@ from a portable music player to last.fm (previously known as Audioscrobbler),
 libre.fm and/or a custom site of your choice.
 .B QTScrobbler
 can read this information from .scrobbler.log files (i.e. produced by the
-open Rockbox firmware), from iPod databases, or from devices that use MTP
-(aka Plays for Sure).
+open Rockbox firmware) or from iPod databases. Linux builds with MTP
+support can also import from compatible MTP devices.
 In addition to this,
 .B QTScrobbler
 can adjust the date/time information relating to when the track was listened
@@ -59,7 +56,7 @@ timezone to the machine you upload from.
 also allows you to view and edit the track information before uploading.
 .br
 .SH WWW
-http://qtscrob.sourceforge.net
+https://github.com/marcelpetrick/QtScrobbler
 .br
 .PP
 This manual page was written by Robert Keevil <rkeevil@gmail.com>,

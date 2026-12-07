@@ -9,9 +9,10 @@ campaigns. The following additional stages can run independently against a confi
 build with `CMAKE_EXPORT_COMPILE_COMMANDS=ON` and `QTSCROBBLER_MTP=ON`:
 
 ```sh
-python3 tools/run_quality_checks.py --stage static --build-dir /tmp/qtscrobbler-build --report-dir /tmp/qtscrobbler-static
-python3 tools/run_quality_checks.py --stage docs --build-dir /tmp/qtscrobbler-build --report-dir /tmp/qtscrobbler-docs
-python3 tools/run_quality_checks.py --stage package --build-dir /tmp/qtscrobbler-build --report-dir /tmp/qtscrobbler-package
+python3 tools/run_quality_checks.py --stage static --build-dir build --report-dir /path/to/new-static-reports
+python3 tools/run_quality_checks.py --stage docs --build-dir build --report-dir /path/to/new-docs-reports
+python3 tools/run_offline.py -- python3 tools/run_quality_checks.py --stage package \
+  --build-dir build --report-dir /path/to/new-package-reports
 ```
 
 Each report directory must be new or empty. Missing tools, missing files, analyzer
@@ -66,10 +67,15 @@ submission and cancellation workflows remain the responsibility of the real Qt T
 Install the exact Python requirements, qualified CMake/CTest and native LLVM/Mull
 prefix, install the reviewed private call-removal correction and source its `env.sh`. Set `QTSCROBBLER_QT_PREFIX` and `ZLIB_ROOT` to the
 qualified Qt 6.12.1 and zlib 1.4 prefixes. Native Clazy, Cppcheck, Doxygen, Xvfb and
-libX11 must be available. Run:
+libX11 must be available. Store the build, temporary data and reports in a new
+disk-backed directory. Run:
 
 ```sh
-QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir /path/to/new-reports
+mkdir -p "$HOME/.cache"
+run_dir=$(mktemp -d "$HOME/.cache/qtscrobbler-gate.XXXXXX")
+mkdir "$run_dir/tmp"
+export TMPDIR="$run_dir/tmp" QTSCROBBLER_BUILD_DIR="$run_dir/build"
+QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir "$run_dir/reports"
 ```
 
 The default gate requires separate 99% raw line and 95% raw branch thresholds and the current
@@ -93,6 +99,7 @@ display, settings, credentials or devices.
 | Snapshot | Lines | Branches | Assertion-killed mutants | Complete gate |
 | --- | ---: | ---: | ---: | --- |
 | 0.15.11 (Mull 0.39.1), exact local | 2725/2752 (99.019%) | 1037/1073 (96.645%) | 1390/1734 (80.161%) | PASS |
+| 0.15.17 (Mull 0.39.1), exact local | 2727/2754 (99.020%) | 1041/1077 (96.657%) | 1389/1735 (80.058%) | PASS |
 | 0.15.10, exact local | 2725/2752 (99.019%) | 1037/1073 (96.645%) | 1388/1734 (80.046%) | PASS |
 | 0.15.9, exact local | 2725/2752 (99.019%) | 1037/1073 (96.645%) | 1382/1734 (79.700%) | PASS |
 | 0.15.3, exact local | 2738/2765 (99.023%) | 1037/1073 (96.645%) | 1363/1749 (77.930%) | PASS |
@@ -147,15 +154,15 @@ Clang/LLVM20.1.8, MTP enabled, and pinned zlib1.4:
 Coverage reports: `/tmp/qtscrobbler-frozen-59-full-reports/coverage/summary.json`,
 with hashed exports, raw profiles, HTML, JUnit, source/test/tool inventories, and no
 missing production files. Package evidence: `/tmp/qtscrobbler-frozen-59-package`.
-README badges display the newest measured values truncated to two decimals;
-passing uses integer totals. Historical measurements remain associated with their own commit.
+README badges display the stated measurement to two decimal places. The gate
+uses the raw integer totals. Historical measurements remain associated with their commits.
 
 The mutation investigation found both false-uncovered filtering and invalid native
 void-call replacements around C++ exception cleanup. LLVM IR shows that some advertised
 signal removals leave the signal intact while removing a destructor instead. These
 are tool defects, not equivalent source mutations or missing signal assertions.
-See [mutation qualification](MUTATION_TESTING.md); publication remains pending the
-corrected native tool and a complete passing campaign.
+Later campaigns use the qualified call-removal correction. See
+[mutation qualification](MUTATION_TESTING.md) for the correction and measured results.
 
 The complete gate requires a native semantic preflight before mutation: an actual
 Qt signal call must disappear and yield a normal QSignalSpy assertion failure.

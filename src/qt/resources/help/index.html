@@ -26,10 +26,9 @@ font-family: Courier, Courier New, Verdana, Monospace;
     </div>
       <br /><p>
 QTScrobbler is a tool to upload information about the tracks you have
-played from your Digital Audio Player (DAP) to your last.fm (or
-libre.fm) account. It is able to gather this information from Apple
-iPods, DAPs running the Rockbox replacement firmware, or MTP devices
-(aka PlaysForSure). </p>
+played from your digital audio player to Last.fm, Libre.fm, or a Custom service.
+It reads listening histories from iPods and Audioscrobbler logs such as those
+created by Rockbox. Linux builds with MTP support also read compatible MTP devices.</p>
    <p>
       <u><strong>General Settings</strong></u>
      <br />
@@ -37,9 +36,8 @@ iPods, DAPs running the Rockbox replacement firmware, or MTP devices
       <img src=":/images/settings_general.png" /><br />
       <br />
       <strong>Automatically open log</strong>:
-once you have successfully submitted this will remember the last mount
-point of your DAP and attempt to use it again the next time you click
-Open. <br />
+after a successful import, the app remembers the player's directory. With
+this setting enabled, Open reuses it when it contains a valid source. <br />
       <br />
       <strong>Auto-delete Apple Playcount</strong>:
 (iTunes DB only) third party software for syncing with iPods (instead
@@ -58,15 +56,15 @@ in the Timezone tab). <br />
       <br />
       <img src=":/images/settings_sites.png" /><br />
       <br />
-Here you can enable the upload of track information to one or more of
-last.fm, libre.fm and a custom site. last.fm and libre.fm have their
-hostname information hard-coded, whilst the custom site is available
-for you to set as required. <br />
+Enable submission to Last.fm, Libre.fm, or a Custom service compatible with
+the legacy Audioscrobbler protocol. Last.fm and Libre.fm use built-in hosts.
+The built-in Libre.fm handshake connects to <span class="mono">libre.fm</span>
+over HTTPS. Set the hostname and optional port for a Custom service. <br />
       <br />
-      <strong>Username</strong> and <strong>Password</strong> are your 
-login for the site in question. The password is saved in an encrypted 
-form. <strong>Enabled</strong> allows you to choose which sites to upload 
-to.
+      Enter the account <strong>Username</strong> and <strong>Password</strong>.
+QtScrobbler stores an MD5 password hash for the legacy handshake. Treat the
+configuration file as sensitive. Select <strong>Enabled</strong> to submit to
+the site.
     </p>
     <p>
       <br />
@@ -97,10 +95,10 @@ override. <br />
       <br />Make sure your DAP is connected to your PC and properly 
 mounted, and then select <strong>Open .scrobbler.log</strong> if you 
 are using Rockbox, <strong>Open iTunesDB</strong> if you are using the 
-iPod firmware, or <strong>Open MTP</strong> to connect to your MTP 
-device.  For the first two options this will cause an open dialogue to 
-appear - select the <em>root</em> folder for your DAP, i.e. on Windows 
-the drive letter that has been assigned, or on Linux the mount point 
+iPod firmware, or <strong>Open MTP Device</strong> to connect to an MTP device
+on Linux builds with MTP support. For the first two options, select the
+<em>root</em> folder of your player in the file dialog. On Windows, use the
+assigned drive letter. On Linux, use the mount point
 such as <span class="mono">/media/ipod</span>.
       <br />
       <br />

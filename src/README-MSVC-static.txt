@@ -1,4 +1,8 @@
-Static building of QTScrobbler using MSVC.
+Historical Qt 4 static build instructions for MSVC 2008.
+
+The current Windows release uses CMake, Qt 6.12 and MinGW. See
+documents/DEPENDENCIES.md for the Windows release toolchain. The Qt 4
+recipe below is retained for project history.
 
 
 Prerequisites:

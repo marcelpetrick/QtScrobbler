@@ -105,7 +105,7 @@ Replace these instructions with the qualified preset/pipeline commands as they a
 - Run long complete gates detached (`setsid nohup <run_dir>/run.sh`) with a
   `run.sh` that records the environment and appends `EXIT=<status>` to the log.
   Gates attached to an agent session die with it and yield no evidence.
-- Releases v0.13.85 and v0.14.0 are published and verified. A tag push runs
+- Check the latest published version with `gh release view`. A tag push runs
   the Release workflow of the tagged commit; to publish an older qualified tag
   with a corrected workflow, cancel that run before it publishes and dispatch
   `gh workflow run release.yml --ref main -f tag=vX.Y.Z`. Never push while a

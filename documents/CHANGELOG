@@ -1,3 +1,7 @@
+* version 0.15.18 (2026-12-07)
+- Align the README, test commands, release guide, help and manpages with the
+  current CLI, GUI, platform coverage, and submission behavior.
+
 * version 0.15.17 (2026-12-06)
 - Recover the checksum-pinned ICU package from Ubuntu's snapshot archive
   when it is removed from the live archive.

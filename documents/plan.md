@@ -9,6 +9,26 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## December documentation and release audit
+
+- [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy
+      manpages. Resolve stale platform and package guidance, endpoint and
+      settings instructions, example commands, and GitHub About metadata.
+      The independent audit found no broken local targets. The documentation
+      gate, Bash syntax checks, help resource checks, and both manpage renders
+      passed on the documentation patch.
+- [x] Qualify the exact 0.15.17 application and ICU recovery snapshot. The
+      complete `./localPipeline.sh --noRun --noOpen` gate passed
+      (`~/.cache/qs-gate-issue11-ci-full/reports/summary.txt`).
+      Coverage was **2727/2754 lines**, **1041/1077 branches**, and mutation
+      killed **1389/1735** at the 80% ratchet. The fresh installer also
+      verified the original ICU package from Ubuntu Snapshot.
+- [ ] Merge PR #12 after GitHub CI and checks pass. Confirm the issue reply
+      and closure on #11.
+- [ ] Qualify the December dependency refresh and publish from green main.
+      Verify the Linux tarball, AppImage and Windows ZIP, their checksums,
+      the release notes and the live badges.
+
 ## Libre.fm handshake investigation — 2026-12-06
 
 - [x] Trace built-in and custom sites for issue #11. Both GUI and CLI use the

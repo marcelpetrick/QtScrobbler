@@ -1,4 +1,4 @@
-.TH SCROBBLER 1 "April 23, 2010"
+.TH SCROBBLER 1 "December 7, 2026"
 .\" Please adjust this date whenever revising the manpage.
 .\"
 .\" Some roff macros, for reference:
@@ -39,10 +39,11 @@ timezone to the machine you upload from.
 .SH OPTIONS
 This program follows the usual GNU command line syntax, with long
 options starting with two dashes ('-').
-A summary of options is included below.
+Choose exactly one import method.
 .TP
-.B \-c, \-\-config
-Location of the config file, required for operation.
+.B \-c, \-\-config=PATH
+Optional path to an existing configuration file. Without this option,
+scrobbler uses the default QtScrobbler configuration.
 .TP
 .B \-d, \-\-database
 Submit information from an iPod database (requires \-l)
@@ -57,25 +58,25 @@ Show summary of options.
 Filesystem location of the mount point of your portable device. 
 .TP
 .B \-m, \-\-mtp
-Submit from a MTP (aka Plays for Sure) device
+Submit from an MTP device. Available on Linux builds with MTP support.
 .TP
 .B \-n, \-\-now
-Recalculates the times each track was played before submission.
-Automatically enabled if using a .scrobbler-timeless.log or MTP device.
+Recalculate track times backwards from the current time. This option and
+\-\-recalc are mutually exclusive.
 .TP
-.B \-r, \-\-recalc <datetime>
-Recalculates the play time for each track.
-<datetime> should be a UNIX timestamp.
+.B \-r, \-\-recalc=TIME
+Recalculate track times backwards from a Unix timestamp between 0 and
+2147483647.
 .TP
-.B \-t, \-\-timestamp <when>
-Override the detected system timezone offset from UTC
-<when> is the UNIX timestamp, e.g. \-t `date \-\-date "\-5 hours" +%s`
+.B \-t, \-\-timezone=HOURS
+Override the detected UTC offset in hours, from \-24 to 24. Fractional
+values are allowed.
 .TP
 .B \-v, \-\-verbose <level>
-Output verbosity level
+Output verbosity: 0 (error), 1 (info), 2 (debug), or 3 (trace).
 .br
 .SH WWW
-http://qtscrob.sourceforge.net
+https://github.com/marcelpetrick/QtScrobbler
 .br
 .PP
 This manual page was written by Robert Keevil <rkeevil@gmail.com>,

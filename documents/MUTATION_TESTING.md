@@ -47,37 +47,42 @@ one-to-one with earlier 0.38.0 results.
 
 ## Build and campaign
 
-Use a separate build directory. Source the native environment before configuring,
-and put the qualified CMake/CTest installation on PATH. Keep normal, sanitizer,
-coverage and mutation output directories separate.
+Use a separate disk-backed build directory. Source the native environment before
+configuring, and put the qualified CMake/CTest installation on PATH. Keep normal,
+sanitizer, coverage and mutation output directories separate.
 
 ```sh
 . /path/to/mull-callfix/env.sh
-MULL_CONFIG="$PWD/mull.yml" cmake -S . -B /tmp/qtscrobbler-mutation-build \
+export QTSCROBBLER_QT_PREFIX=/path/to/Qt/6.12.1/gcc_64 ZLIB_ROOT=/path/to/zlib
+mkdir -p "$HOME/.cache"
+run_dir=$(mktemp -d "$HOME/.cache/qtscrobbler-mutation.XXXXXX")
+mkdir "$run_dir/tmp"
+export TMPDIR="$run_dir/tmp"
+MULL_CONFIG="$PWD/mull.yml" cmake -S . -B "$run_dir/build" \
   -DCMAKE_BUILD_TYPE=Debug \
-  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/gcc_64 \
+  -DCMAKE_PREFIX_PATH="$QTSCROBBLER_QT_PREFIX" -DZLIB_ROOT="$ZLIB_ROOT" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   -DQTSCROBBLER_MULL_PLUGIN:FILEPATH="$QTSCROBBLER_MULL_PLUGIN"
-MULL_CONFIG="$PWD/mull.yml" cmake --build /tmp/qtscrobbler-mutation-build --parallel 4
-ctest --test-dir /tmp/qtscrobbler-mutation-build --output-on-failure --no-tests=error
+MULL_CONFIG="$PWD/mull.yml" cmake --build "$run_dir/build" --parallel 4
+python3 tools/run_offline.py -- ctest --test-dir "$run_dir/build" --output-on-failure --no-tests=error
 
 # Prove this exact native toolchain first; a surviving phantom signal fails.
-python3 tools/check_mutation_toolchain.py --report-dir /tmp/qtscrobbler-semantic-proof \
+python3 tools/check_mutation_toolchain.py --report-dir "$run_dir/semantic-proof" \
   --artifact "$QTSCROBBLER_MULL_CALLFIX_MANIFEST" \
   --artifact "$QTSCROBBLER_MULL_CALLFIX_SHIM" \
   --artifact "$QTSCROBBLER_MULL_CALLFIX_SOURCE"
 
 # Initial measurement; a command success here does not mean the 80% target passes.
-python3 tools/run_mutation_tests.py --build-dir /tmp/qtscrobbler-mutation-build \
-  --report-dir /tmp/qtscrobbler-mutation-baseline --baseline \
+python3 tools/run_offline.py -- python3 tools/run_mutation_tests.py --build-dir "$run_dir/build" \
+  --report-dir "$run_dir/baseline" --baseline \
   --coverage-summary /path/to/fresh-coverage/summary.json \
-  --toolchain-summary /tmp/qtscrobbler-semantic-proof/summary.json
+  --toolchain-summary "$run_dir/semantic-proof/summary.json"
 
 # Enforced score; this exits nonzero when fewer than 80% are assertion-killed.
-python3 tools/run_mutation_tests.py --build-dir /tmp/qtscrobbler-mutation-build \
-  --report-dir /tmp/qtscrobbler-mutation-release \
+python3 tools/run_offline.py -- python3 tools/run_mutation_tests.py --build-dir "$run_dir/build" \
+  --report-dir "$run_dir/enforced" --minimum 80 \
   --coverage-summary /path/to/fresh-coverage/summary.json \
-  --toolchain-summary /tmp/qtscrobbler-semantic-proof/summary.json
+  --toolchain-summary "$run_dir/semantic-proof/summary.json"
 ```
 
 The campaign discovers native test executables through CTest JSON. It also mutates
@@ -189,6 +194,7 @@ This section is append-only. New evidence adds a dated row and preserves old res
 | 2026-11-17 | First broad native source snapshot, client version 0.13.30; all configured native tests and both application executables; MTP enabled | **83 / 1,396 unique mutants assertion-killed (5.945558739255014326647564470%); 95% target FAIL** | Initial baseline, not completion. Snapshot has 5 CTests and predates added storage/iPod tests. 112 raw timeouts counted against detection; no infrastructure errors or equivalent exclusions |
 | 2026-11-17 | Complete native campaign, client 0.13.69 (`d07b90e`); all CTests, GUI and CLI executables, MTP enabled, corrected call-removal plugin | **1195 / 1766 assertion-killed (67.667%) locally; 1193 / 1766 (67.554%) in Actions run 44167982834** | First complete qualified score. 95% goal FAIL; owner chose a 67% ratchet gate. 571 mutants not assertion-killed remain the work list |
 | 2026-11-27 | Complete gates on exact trees: 0.15.9, 0.15.10 (Mull 0.38.0) and 0.15.11 (Mull 0.39.1, `--no-cache`) | 1382/1734 (79.70%), 1388/1734 (80.05%), 1390/1734 (80.16%) assertion-killed; every mandatory stage PASS | New tests were each proven against their mutant, and the reviewed equivalents are listed in `plan.md`. The 80% goal is met and `MUTATION_MINIMUM` enforces 80. Mull 0.39.1 generated the same mutant set |
+| 2026-12-07 | Complete gate on the exact Libre.fm and ICU recovery snapshot, 0.15.17 | 1389/1735 (80.058%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 
 The spike's exact failures were `chronologicalOrdering`: reversal made
 `entry_less_than(earlier, later)` false; an inclusive comparison made equal timestamps

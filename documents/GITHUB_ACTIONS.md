@@ -1,11 +1,7 @@
 # GitHub Actions — QtScrobbler
 
-CI uses the same quality entry point as local development:
-
-```sh
-QTSCROBBLER_QT_PREFIX=/path/to/Qt/6.12.1/gcc_64 \
-  ./localPipeline.sh --noRun --noOpen --report-dir build-reports
-```
+The Linux CI job uses the same [complete pipeline command](QUALITY.md#complete-pipeline-and-diagnostic-modes)
+as local development.
 
 `--noRun` suppresses the optional interactive GUI launch. Automated GUI behavior is
 still exercised by CTest. `--noOpen` leaves reports closed. `--report-dir` retains
@@ -16,11 +12,11 @@ workflow adds no alternative definition of a passing test suite or coverage scor
 ## CI
 
 [ci.yml](../.github/workflows/ci.yml) runs on every branch push except version tags,
-on pull requests to `main` (and `master` during migration), and on manual dispatch.
+on pull requests to `main` or `master`, and on manual dispatch.
 The Ubuntu 24.04 runner installs the required system libraries, checksum-verified
 CMake/CTest 4.5.1, and the Qt 6.12.1 Linux SDK with qtbase, qtdeclarative, qttools, qttranslations
-and ICU archives. Both workflows install the exact bootstrap and quality locks
-into an isolated Python 3.15.2 virtual environment before invoking its aqt installer.
+and ICU archives. The Linux jobs in CI and Release install the exact bootstrap
+and quality locks into an isolated Python 3.15.2 environment before invoking aqt.
 The shared Qt installer checks all five SDK archives against committed SHA-256 hashes.
 GitHub Actions are referenced by immutable commit SHAs.
 
@@ -72,6 +68,8 @@ Artifacts are available in the workflow run's **Artifacts** section:
   and selected tool versions. Retained for 30 days.
 - `binaries-linux-x86_64`: GUI `qtscrob` and CLI `scrobbler`, uploaded only on success;
   retained 7 days.
+- `windows-x86_64`: Windows ZIP and its checksum, uploaded only on success and
+  retained for 7 days.
 
 The workflow is bounded to 360 minutes. System/compiler packages are currently
 resolved by Ubuntu apt; the remaining environment lock work is tracked in
@@ -92,8 +90,9 @@ push protection are enabled in the repository settings.
 
 ## Pinned CMake installer
 
-[`tools/install_cmake.py`](../tools/install_cmake.py) installs the reviewed Linux x86-64
-CMake 4.5.1 release into a new, explicit directory without changing OS packages:
+[`tools/install_cmake.py`](../tools/install_cmake.py) installs the reviewed CMake
+4.5.1 archive for Linux or Windows x86-64 into a new directory without changing
+OS packages. On Linux:
 
 ```sh
 python3 tools/install_cmake.py --prefix /path/to/isolated/cmake
@@ -111,18 +110,21 @@ Update the release URL and reviewed digest together during dependency review.
 ## Releases
 
 [release.yml](../.github/workflows/release.yml) publishes only commits that CI already
-qualified. Push a version tag matching `v[0-9]*`, or run the workflow manually with an
-existing tag. Ordinary pushes to `main` never publish a release.
+qualified. Push a version tag in the form `vMAJOR.MINOR.PATCH`, or run the workflow
+manually with an existing valid tag. Ordinary pushes to `main` never publish a release.
 
-The workflow is deliberately small (minutes instead of the full gate's hours):
+The release workflow builds and packages the tagged source:
 
-1. Check out the tag and require it to equal `CLIENT_VERSION` in `src/lib/common.h`.
-2. Require a **successful CI run on that exact commit**; otherwise stop. CI on `main`
-   is the full gate: static analysis, sanitizers, 99% line coverage, 95% branch coverage and the native mutation
-   ratchet. The release does not repeat them; mutation testing is never run per release.
-3. Build and run all unit tests with `./localPipeline.sh --quick` (GCC, pinned Qt,
-   CMake and zlib, network-isolated CTest).
-4. Strip both executables and package them with README, the unchanged GPLv2
+1. Check out the tag. The Windows job builds and tests the source, deploys Qt and
+   MinGW runtime files, and smoke-tests the extracted ZIP. It uploads the ZIP and
+   checksum for the Linux publishing job.
+2. The Linux job requires the tag to match `CLIENT_VERSION` in `src/lib/common.h`
+   and a **successful CI run on that exact commit on main**. CI runs static analysis,
+   sanitizers, the 99% line and 95% branch coverage gates, and the native mutation
+   ratchet. The release workflow reuses that evidence.
+3. Build and run the Linux test suite with `./localPipeline.sh --quick` (GCC, pinned
+   Qt, CMake and zlib, and network-isolated CTest).
+4. Strip both Linux executables and package them with README, the GPLv2
    `LICENSE`/`COPYING`, documents and the fictional example log as a `.tar.gz`.
 5. Build `QtScrobbler-<version>-x86_64.AppImage` with `tools/build_appimage.sh`, using
    the SHA-256-pinned linuxdeploy and linuxdeploy-plugin-qt. It bundles Qt 6.12 and its
@@ -135,9 +137,11 @@ The workflow is deliberately small (minutes instead of the full gate's hours):
 7. Write the release notes with `tools/release_notes.py`: the CHANGELOG entry, the
    checks that passed in the qualifying CI run (read from its `quality-reports`
    artifact; any non-PASS mandatory stage stops the release), the release build's
-   unit tests and the SHA-256 of every file. Then publish, download the published
-   assets again and verify both `.sha256` files with `sha256sum -c`. The
-   `release-logs` artifact includes the build and dependency reports.
+   Linux and Windows test results and checksums for all three packages. Then
+   publish the AppImage, Linux tarball, Windows ZIP and their checksum files.
+   Download the published assets and verify all three checksums with
+   `sha256sum -c`. The `release-logs` artifact includes the build and dependency
+   reports.
    `tests/test_release_workflow.py` runs the workflow's own checksum commands
    with absolute paths and requires both verifications (v0.13.85 first shipped
    an AppImage checksum naming the runner path; its asset was replaced).
@@ -145,12 +149,13 @@ The workflow is deliberately small (minutes instead of the full gate's hours):
 Release flow: push to `main`, wait for green CI, then
 `git tag -a vX.Y.Z <commit> && git push origin vX.Y.Z`.
 
-These are dynamically linked Linux executables. **Qt >= 6.12**, its runtime plugins
+The Linux tarball contains dynamically linked executables. **Qt >= 6.12**, its runtime plugins
 (including SQLite and a suitable platform plugin), and libmtp must be installed on
 the target machine. An older distro package such as Ubuntu 24.04's default Qt is
 insufficient; use the reviewed SDK or another compatible runtime. Shared libraries
 and Qt plugins are not bundled in the tarball. See [README.md](../README.md) and
 [the dependency inventory](DEPENDENCIES.md).
 
-macOS and Windows are not qualified by these workflows. No Docker build or image
-publication is part of this initiative.
+Windows qualification covers the x86-64 MinGW package and its tests and smoke
+checks. Linux runs the complete native quality gate. The workflows do not build
+macOS or publish container images.

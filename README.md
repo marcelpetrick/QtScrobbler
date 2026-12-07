@@ -10,9 +10,9 @@ Import your portable player's listening history, review the tracks, and scrobble
 [![CMake 4.5.1](https://img.shields.io/badge/CMake-4.5.1-064f8c.svg)](documents/DEPENDENCIES.md)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599c.svg)](CMakeLists.txt)
 [![Platforms: Linux | Windows](https://img.shields.io/badge/platforms-Linux_%7C_Windows-fcc624.svg)](documents/GITHUB_ACTIONS.md)
-[![Measured 0.15.11 line coverage: 99.02%](https://img.shields.io/badge/lines-99.02%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.11 branch coverage: 96.64%](https://img.shields.io/badge/branches-96.64%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.11 mutation score: 80.16%](https://img.shields.io/badge/mutants_killed-80.16%25_(ratchet_80%25)-brightgreen.svg)](documents/MUTATION_TESTING.md#measured-results)
+[![Measured 0.15.17 line coverage: 99.02%](https://img.shields.io/badge/lines-99.02%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
+[![Measured 0.15.17 branch coverage: 96.66%](https://img.shields.io/badge/branches-96.66%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
+[![Measured 0.15.17 mutation score: 80.06%](https://img.shields.io/badge/mutants_killed-80.06%25_(ratchet_80%25)-brightgreen.svg)](documents/MUTATION_TESTING.md#measured-results)
 [![Tests: Qt Test](https://img.shields.io/badge/tests-Qt_Test-41cd52.svg)](tests/CMakeLists.txt)
 [![Code style: clang-format](https://img.shields.io/badge/code%20style-clang--format-4c566a.svg)](.clang-format)
 
@@ -22,7 +22,8 @@ Import your portable player's listening history, review the tracks, and scrobble
 
 - Import Audioscrobbler logs, iPod databases, and supported MTP players.
 - Review and edit track details, remove entries, and recalculate timestamps before submitting.
-- Configure scrobbling services in the desktop settings, or use the CLI for scripted workflows.
+- Configure Last.fm, Libre.fm, or a Custom service in desktop settings. The built-in
+  Libre.fm handshake uses HTTPS. The CLI uses the same service configuration.
 - Use the English, German, or Polish interface.
 
 Linux is the fully qualified platform. Each CI run also builds a Windows x86-64 package
@@ -33,9 +34,9 @@ The screenshot comes from the running application after importing the
 [fictional example log](examples/README.md). Recreate it with
 `tools/capture_screenshot.sh /path/to/build`; the capture uses temporary settings and a log copy.
 
-The complete local 0.15.11 gate covered 2,725 of 2,752 lines (99.02%) and
-1,037 of 1,073 branches (96.64%). Test assertions killed 1,390 of 1,734
-native mutants (80.16%, Mull 0.39.1), meeting the 80% goal. [Measured results](documents/QUALITY.md#measured-results)
+The complete local 0.15.17 gate covered 2,727 of 2,754 lines (99.02%) and
+1,041 of 1,077 branches (96.66%). Test assertions killed 1,389 of 1,735
+native mutants (80.06%, Mull 0.39.1), meeting the 80% goal. [Measured results](documents/QUALITY.md#measured-results)
 
 [Build and dependencies](documents/DEPENDENCIES.md) ·
 [Testing and quality](documents/QUALITY.md) ·
@@ -56,14 +57,16 @@ passed. [GitHub releases](https://github.com/marcelpetrick/QtScrobbler/releases)
 - `qtscrobbler-<version>-windows-x86_64.zip` (Windows 10/11): unpack and run
   `qtscrob.exe` (GUI) or `scrobbler.exe` (CLI); bundles Qt 6.12 and the MinGW runtime.
 
-Verify a download with its `.sha256` file: `sha256sum -c <file>.sha256`.
+Verify a download alongside its `.sha256` file. On Linux, run
+`sha256sum -c <file>.sha256`. On Windows, compare the result of
+`Get-FileHash -Algorithm SHA256 <file>` in PowerShell with the hash in the checksum file.
 
 ## Requirements
 
 - Qt >= 6.12 (qualified build: Qt 6.12.1)
 - CMake >= 3.28
 - A C++23 compiler (qualified native toolchain: Clang 20.1.8)
-- `cmake`, `pkg-config`, libmtp and exactly zlib 1.4
+- Exactly zlib 1.4. The default Linux build also requires `pkg-config` and libmtp.
 
 Use private Qt SDK and zlib prefixes; distribution packages may be below these
 versions. See the tested setup in the [dependency inventory](documents/DEPENDENCIES.md).
@@ -72,7 +75,10 @@ versions. See the tested setup in the [dependency inventory](documents/DEPENDENC
 
 ## How to build
 
-### Run the local pipeline
+### Run the local pipeline on Linux
+
+Install the locked Python tools and native analyzers from the
+[dependency inventory](documents/DEPENDENCIES.md) and put them on PATH first.
 
 ```sh
 python3 tools/install_cmake.py --prefix /path/to/cmake
@@ -84,11 +90,14 @@ python3 tools/install_mull_callfix.py --toolchain-prefix /path/to/native-tools -
 python3 tools/install_zlib.py --prefix /path/to/zlib
 export ZLIB_ROOT=/path/to/zlib
 export QTSCROBBLER_QT_PREFIX=/path/to/Qt/6.12.1/gcc_64
-QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir /tmp/qtscrobbler-reports
+mkdir -p "$HOME/.cache"
+run_dir=$(mktemp -d "$HOME/.cache/qtscrobbler-gate.XXXXXX")
+mkdir "$run_dir/tmp"
+export TMPDIR="$run_dir/tmp" QTSCROBBLER_BUILD_DIR="$run_dir/build"
+QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir "$run_dir/reports"
 ```
 
-Install the locked Python tools and native analyzers described in the
-[dependency inventory](documents/DEPENDENCIES.md) and put them on PATH first.
+Use a new disk-backed directory for each complete run.
 The default pipeline runs builds, translations, offline Qt Test/CTest, formatting,
 static analysis, fatal Doxygen/docs checks, isolated ASan/UBSan, LLVM coverage,
 native Mull mutation and extracted-package CLI/GUI checks. Missing tools, failed
@@ -106,13 +115,13 @@ not qualify a release. Current measured progress and open requirements are in
 
 A [fictional example log](examples/README.md) is provided for safe imports from a temporary copy.
 
-### Full build (out-of-tree, all targets)
+### Linux build (out-of-tree, all targets)
 
 ```sh
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/gcc_64 -DZLIB_ROOT=/path/to/zlib
 cmake --build build --parallel 4
-ctest --test-dir build --output-on-failure --no-tests=error
+python3 tools/run_offline.py -- ctest --test-dir build --output-on-failure --no-tests=error
 ```
 
 Binaries are written to `build/` (GUI: `build/qtscrob`, CLI: `build/scrobbler`).
@@ -123,11 +132,12 @@ Binaries are written to `build/` (GUI: `build/qtscrob`, CLI: `build/scrobbler`).
 
 The suite includes a real CLI import/upload process against a loopback service,
 GUI import/edit/settings/submit/cancel acceptance workflows, and the actual GUI
-process starting and closing on a private Xvfb display. All use disposable data.
+process starting and closing on a private Xvfb display. Run these Linux checks
+with disposable data in the offline test environment.
 
 ```sh
-ctest --test-dir build --label-regex acceptance --output-on-failure --no-tests=error
-ctest --test-dir build --label-regex e2e --output-on-failure --no-tests=error
+python3 tools/run_offline.py -- ctest --test-dir build --label-regex acceptance --output-on-failure --no-tests=error
+python3 tools/run_offline.py -- ctest --test-dir build --label-regex e2e --output-on-failure --no-tests=error
 ```
 
 See the [scenario and evidence map](documents/ACCEPTANCE.md) for the exact checks,
