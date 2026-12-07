@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest import mock
+from urllib.error import HTTPError
 
 SPEC = importlib.util.spec_from_file_location(
     "install_mutation_toolchain", Path(__file__).resolve().parents[1] / "tools/install_mutation_toolchain.py")
@@ -58,6 +59,27 @@ class MutationInstallerTest(unittest.TestCase):
             self.assertEqual(request.full_url, "https://fixture.invalid/fixture.deb")
             self.assertEqual(request.get_header("User-agent"), "qtscrobbler-tool-installer")
             self.assertNotIn("python", request.get_header("User-agent").lower())
+
+    def test_removed_icu_artifact_uses_the_official_snapshot_and_original_pin(self):
+        primary = installer.ICU_ARTIFACT_URL
+        archived = installer.ARCHIVED_ARTIFACTS[primary]
+        for tampered in (False, True):
+            with self.subTest(tampered=tampered), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                package = self.native_package(root)
+                digest = hashlib.sha256(package).hexdigest()
+                archived_body = b"unexpected contents" if tampered else package
+                responses = [HTTPError(primary, 404, "Not Found", None, None), io.BytesIO(archived_body)]
+                with mock.patch.object(installer, "ARTIFACTS", [(primary, digest)]), \
+                        mock.patch.object(installer.urllib.request, "urlopen", side_effect=responses) as download:
+                    if tampered:
+                        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                            installer.install(root / "prefix")
+                        self.assertFalse((root / "prefix").exists())
+                    else:
+                        manifest = installer.install(root / "prefix")
+                        self.assertEqual(manifest["artifacts"], [{"url": primary, "sha256": digest}])
+                self.assertEqual([call.args[0].full_url for call in download.call_args_list], [primary, archived])
 
     def test_unrelated_nonempty_prefix_is_preserved_before_any_download(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 
 # archive.ubuntu.com rejects the default "Python-urllib" User-Agent with HTTP 403;
@@ -46,6 +47,11 @@ LLVM_PACKAGES = {
     "llvm-20-linker-tools": "c11f46cbd732b3c4e0aa9df8c964f7b96b93b7b3a9e8a4dd939182d0282fc5f9",
     "llvm-20": "48911311c972fa02d2d20978d0f7b8360f1681fbd0308560bdc06632583e60e5",
 }
+ICU_ARTIFACT_PATH = "pool/main/i/icu/libicu74_74.2-1ubuntu3.1_amd64.deb"
+ICU_ARTIFACT_URL = "https://archive.ubuntu.com/ubuntu/" + ICU_ARTIFACT_PATH
+ARCHIVED_ARTIFACTS = {
+    ICU_ARTIFACT_URL: "https://snapshot.ubuntu.com/ubuntu/20261127T000000Z/" + ICU_ARTIFACT_PATH,
+}
 ARTIFACTS = [
     (LLVM_BASE + f"{name}_{LLVM_VERSION}_amd64.deb", digest)
     for name, digest in LLVM_PACKAGES.items()
@@ -56,7 +62,7 @@ ARTIFACTS = [
     ("https://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/"
      "libxml2_2.9.14+dfsg-1.3ubuntu3.10_amd64.deb",
      "c5a065f85c1e6f605741e365e40cad71c3ceb0e85e2791400bd35b8896e12ad1"),
-    ("https://archive.ubuntu.com/ubuntu/pool/main/i/icu/libicu74_74.2-1ubuntu3.1_amd64.deb",
+    (ICU_ARTIFACT_URL,
      "c9a70989678660eed9a1e904c74fa043da8bec8e2036856fc16e31ced79b04f8"),
     (MULL_BASE + "Mull-0.39.1-ubuntu-amd64-24.04.deb",
      "5a39de65f8e78b93cc9f15fce7b24583af1dd14d84f5b41baf742cc556149617"),
@@ -141,6 +147,19 @@ def install(prefix: Path) -> dict:
     return manifest
 
 
+def download_artifact(url: str, partial: Path) -> None:
+    try:
+        response = urllib.request.urlopen(urllib.request.Request(url, headers=DOWNLOAD_HEADERS), timeout=60)
+    except urllib.error.HTTPError as error:
+        archived_url = ARCHIVED_ARTIFACTS.get(url)
+        if error.code != 404 or archived_url is None:
+            raise OSError(f"Download failed for {url}: {error}") from error
+        print(f"Artifact removed from primary archive, trying {archived_url}", flush=True)
+        response = urllib.request.urlopen(urllib.request.Request(archived_url, headers=DOWNLOAD_HEADERS), timeout=60)
+    with response, partial.open("wb") as output:
+        shutil.copyfileobj(response, output)
+
+
 def populate(prefix: Path, final_prefix: Path) -> dict:
     """Prepare and qualify an isolated installation before publishing its directory."""
     prefix.mkdir(parents=True, exist_ok=True)
@@ -150,8 +169,7 @@ def populate(prefix: Path, final_prefix: Path) -> dict:
         archive = downloads / url.rsplit("/", 1)[1]
         if not archive.exists():
             partial = archive.with_suffix(".part")
-            with urllib.request.urlopen(urllib.request.Request(url, headers=DOWNLOAD_HEADERS), timeout=60) as response, partial.open("wb") as output:
-                shutil.copyfileobj(response, output)
+            download_artifact(url, partial)
             partial.rename(archive)
         if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
             raise ValueError(f"checksum mismatch; remove and retry: {archive}")
