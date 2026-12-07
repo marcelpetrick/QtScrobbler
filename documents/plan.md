@@ -34,6 +34,15 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
 - [ ] Review the change independently, run local and PR checks, merge the
       linked PR, verify main CI, and follow up on the issue. The complete
       local application gate is in `~/.cache/qs-gate-issue11-full`.
+- CI run 47712188121 failed before the app build. The pinned Ubuntu
+  `libicu74 74.2-1ubuntu3.1` package returned HTTP 404 from the live archive.
+  The official 2026-11-27 Ubuntu snapshot serves the same SHA-256 digest.
+  Preserve the checked artifact and add the snapshot as a 404 fallback.
+  The offline installer contracts passed **8/8**, including rejection of
+  altered snapshot bytes before installing anything.
+- After merging and following up on #11, review dependencies on main, reconcile
+  the Markdown and shipped documentation with the current product, and
+  publish a new GitHub release after complete local and main CI qualification.
 
 ## Remaining work — 2026-11-28 (resume here)
 

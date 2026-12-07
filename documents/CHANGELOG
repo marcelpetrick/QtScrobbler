@@ -1,3 +1,7 @@
+* version 0.15.17 (2026-12-06)
+- Recover the checksum-pinned ICU package from Ubuntu's snapshot archive
+  when it is removed from the live archive.
+
 * version 0.15.16 (2026-12-06)
 - Use HTTPS at libre.fm for the built-in Libre.fm handshake.
 
