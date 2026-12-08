@@ -102,6 +102,9 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   release order. Check `git status --short --branch`, `git log origin/main..`
   and `gh run list --workflow CI --branch main --limit 5`. Update both handoff
   files when priorities, exact evidence, or resume commands change.
+- When the plan records a detached release publisher, inspect its log and
+  check the GitHub tag and release before starting another publisher. The
+  local complete gate and main CI must pass on the same release snapshot.
 - Run long complete gates detached (`setsid nohup <run_dir>/run.sh`) with a
   `run.sh` that records the environment and appends `EXIT=<status>` to the log.
   Gates attached to an agent session die with it and yield no evidence.

@@ -29,9 +29,12 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       Dependency Review and the exact local gate passed. Main received
       `16a5303`. The [maintainer reply](https://github.com/marcelpetrick/QtScrobbler/issues/11#issuecomment-7479187800)
       was posted and GitHub confirmed issue #11 closed as completed.
-- [ ] Qualify the December dependency refresh and publish from green main.
-      Verify the Linux tarball, AppImage and Windows ZIP, their checksums,
-      the release notes and the live badges.
+- [x] Qualify the December dependency refresh and publish
+      [v0.15.20](https://github.com/marcelpetrick/QtScrobbler/releases/tag/v0.15.20)
+      from green main. Downloaded the Linux tarball, AppImage and Windows ZIP,
+      verified their three SHA-256 files, and checked the release notes and
+      the live CI, Release, and latest-release badges. Posted the download link
+      [on issue #11](https://github.com/marcelpetrick/QtScrobbler/issues/11#issuecomment-7515695616).
 
 ### December dependency refresh
 
@@ -56,8 +59,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   in `~/.cache/qs-gate-dec07-release-retry`. It covered **2727/2754 lines**
   and **1041/1077 branches** and assertion-killed **1390/1735**
   native mutants (80.115%). Local release AppImage smoke also passed
-  under Xvfb with its bundled Qt runtime. Verify complete main CI and the
-  published release before closing the release item. The first complete run
+  under Xvfb with its bundled Qt runtime. The first complete run
   filled the disk. Its partial logs and compressed raw profiles are retained
   in `~/.cache/qs-gate-dec07-release` and do not qualify the candidate.
 
@@ -72,9 +74,29 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   mutants went from **0/9 to 9/9 assertion kills**. SQLite evidence is in
   `~/.cache/qs-dec07-mtp-proof/reports`. Physical device operation remains
   outside this test.
-- Qualify 0.15.20 from the exact staged tree. The complete local gate uses
-  `~/.cache/qs-gate-dec08-release` and the existing 80% mutation ratchet.
-  Await green main CI before tagging and verify the published asset checksums.
+- [Main CI](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48030607179)
+  passed on Linux and Windows for `42c7b20` (0.15.20). The Linux gate passed
+  all 29 CTests in both normal and sanitizer builds, covered **2727/2754 lines**
+  and **1041/1077 branches**, and assertion-killed **1399/1735 mutants**
+  (80.634%). The exact complete local gate passed at
+  `~/.cache/qs-gate-dec08-release` with the same coverage and test counts and
+  **1398/1735** mutation kills (80.576%). The `v0.15.20` tag points to `42c7b20`.
+  The
+  [Release workflow](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48049732454)
+  passed both jobs and published all six assets. The release build passed 29
+  Linux CTests and 11 Windows CTests. The detached publisher downloaded the
+  assets and verified the three checksums. Its `dec08-publish-release.log` is in the
+  directory named in `~/.cache/qs-issue11-proof-path`.
+- Read back the public GitHub About description after updating it to name the
+  original SourceForge project, the Qt 5 and Qt 6.12 ports, and continued Linux
+  maintenance. GitHub served all ten reviewed topics. On the release commit,
+  [CodeQL](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48030605846)
+  passed for C/C++, Python, and Actions. Dependabot alerts and security updates,
+  secret scanning and push protection are enabled.
+- The post-release documentation checkpoint records the 0.15.20 evidence,
+  refreshes the README measurements, and clarifies the AppImage help smoke,
+  hardware and live acceptance scope, and release procedure. The checkpoint
+  uses a fresh exact `--quick` gate and the Doxygen/document validation stage.
 
 ## Libre.fm handshake investigation — 2026-12-06
 

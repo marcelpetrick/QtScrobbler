@@ -19,9 +19,9 @@ fictional credentials and simulated services/devices.
 | Extracted package | [package checker](../tools/run_quality_checks.py): archive extraction, ldd, exact CLI/GUI versions and observed real GUI startup | Packaged entry-point smoke; host Qt runtime required |
 
 The GUI workflow suite runs the real widgets and controller in the test process.
-The standalone GUI process check covers startup/close; it does not automate the
-entire import/upload workflow in a separate process. Physical MTP/iPod and live
-scrobbling-service checks have not been performed and are not implied by these tests.
+The standalone GUI process check covers startup and shutdown. Physical MTP and
+iPod testing and authenticated live submissions remain open. The Libre.fm
+investigation used credential-free requests to check endpoint reachability.
 
 ## Run the checks
 

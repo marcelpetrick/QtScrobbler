@@ -132,8 +132,9 @@ The release workflow builds and packages the tagged source:
    decoration and graphics integrations; `tools/build_appimage.sh` fails if one is
    missing); the CLI is included as `usr/bin/scrobbler`. Each file gets a `.sha256`
    that names the bare file, so `sha256sum -c` works next to the download.
-6. Verify every `.sha256` with `sha256sum -c` inside `dist/`. Extract the archive and run both `--help` entry points, and start the AppImage under
-   Xvfb with its bundled xcb plugin and no Qt on the library path.
+6. Verify every `.sha256` with `sha256sum -c` inside `dist/`. Extract the archive
+   and run both `--help` entry points. Run the AppImage's `--help` under Xvfb
+   with its bundled xcb plugin and no Qt on the library path.
 7. Write the release notes with `tools/release_notes.py`: the CHANGELOG entry, the
    checks that passed in the qualifying CI run (read from its `quality-reports`
    artifact; any non-PASS mandatory stage stops the release), the release build's
@@ -146,8 +147,9 @@ The release workflow builds and packages the tagged source:
    with absolute paths and requires both verifications (v0.13.85 first shipped
    an AppImage checksum naming the runner path; its asset was replaced).
 
-Release flow: push to `main`, wait for green CI, then
-`git tag -a vX.Y.Z <commit> && git push origin vX.Y.Z`.
+Run the complete local gate on the exact release commit, push it to `main`,
+and verify that CI passed on the same commit. With the owner's release
+authorization, run `git tag -a vX.Y.Z <commit> && git push origin vX.Y.Z`.
 
 The Linux tarball contains dynamically linked executables. **Qt >= 6.12**, its runtime plugins
 (including SQLite and a suitable platform plugin), and libmtp must be installed on

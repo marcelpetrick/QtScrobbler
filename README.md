@@ -10,9 +10,9 @@ Import your portable player's listening history, review the tracks, and scrobble
 [![CMake 4.5.1](https://img.shields.io/badge/CMake-4.5.1-064f8c.svg)](documents/DEPENDENCIES.md)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599c.svg)](CMakeLists.txt)
 [![Platforms: Linux | Windows](https://img.shields.io/badge/platforms-Linux_%7C_Windows-fcc624.svg)](documents/GITHUB_ACTIONS.md)
-[![Measured 0.15.19 line coverage: 99.02%](https://img.shields.io/badge/lines-99.02%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.19 branch coverage: 96.66%](https://img.shields.io/badge/branches-96.66%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.19 mutation score: 80.12%](https://img.shields.io/badge/mutants_killed-80.12%25_(ratchet_80%25)-brightgreen.svg)](documents/MUTATION_TESTING.md#measured-results)
+[![Measured 0.15.20 line coverage: 99.02%](https://img.shields.io/badge/lines-99.02%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
+[![Measured 0.15.20 branch coverage: 96.66%](https://img.shields.io/badge/branches-96.66%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
+[![Measured 0.15.20 mutation score: 80.63%](https://img.shields.io/badge/mutants_killed-80.63%25_(ratchet_80%25)-brightgreen.svg)](documents/MUTATION_TESTING.md#measured-results)
 [![Tests: Qt Test](https://img.shields.io/badge/tests-Qt_Test-41cd52.svg)](tests/CMakeLists.txt)
 [![Code style: clang-format](https://img.shields.io/badge/code%20style-clang--format-4c566a.svg)](.clang-format)
 
@@ -34,9 +34,9 @@ The screenshot comes from the running application after importing the
 [fictional example log](examples/README.md). Recreate it with
 `tools/capture_screenshot.sh /path/to/build`; the capture uses temporary settings and a log copy.
 
-The complete local 0.15.19 gate covered 2,727 of 2,754 lines (99.02%) and
-1,041 of 1,077 branches (96.66%). Test assertions killed 1,390 of 1,735
-native mutants (80.12%, Mull 0.39.1), meeting the 80% goal. [Measured results](documents/QUALITY.md#measured-results)
+The 0.15.20 CI run covered 2,727 of 2,754 lines (99.02%) and 1,041 of 1,077
+branches (96.66%). Test assertions killed 1,399 of 1,735 native mutants
+(80.63%, Mull 0.39.1), meeting the 80% goal. [Measured results](documents/QUALITY.md#measured-results)
 
 [Build and dependencies](documents/DEPENDENCIES.md) ·
 [Testing and quality](documents/QUALITY.md) ·

@@ -196,6 +196,7 @@ This section is append-only. New evidence adds a dated row and preserves old res
 | 2026-11-27 | Complete gates on exact trees: 0.15.9, 0.15.10 (Mull 0.38.0) and 0.15.11 (Mull 0.39.1, `--no-cache`) | 1382/1734 (79.70%), 1388/1734 (80.05%), 1390/1734 (80.16%) assertion-killed; every mandatory stage PASS | New tests were each proven against their mutant, and the reviewed equivalents are listed in `plan.md`. The 80% goal is met and `MUTATION_MINIMUM` enforces 80. Mull 0.39.1 generated the same mutant set |
 | 2026-12-07 | Complete gate on the exact Libre.fm and ICU recovery snapshot, 0.15.17 | 1389/1735 (80.058%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 | 2026-12-07 | Complete local gate on the 0.15.19 dependency refresh | 1390/1735 (80.115%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
+| 2026-12-08 | Complete 0.15.20 gates with stronger MTP assertions | 1398/1735 (80.576%) locally and 1399/1735 (80.634%) in [main CI](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48030607179) | All mandatory stages passed at the 80% ratchet. |
 
 The spike's exact failures were `chronologicalOrdering`: reversal made
 `entry_less_than(earlier, later)` false; an inclusive comparison made equal timestamps
