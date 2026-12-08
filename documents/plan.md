@@ -61,6 +61,21 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   filled the disk. Its partial logs and compressed raw profiles are retained
   in `~/.cache/qs-gate-dec07-release` and do not qualify the candidate.
 
+### December 8 release candidate
+
+- The duplicate branch CI run 47784271540 reached **1387/1735 (79.94%)**,
+  one kill short of the 80% ratchet. The exact pull request and subsequent
+  main CI run 47800957126 passed.
+- Strengthen the existing MTP suite with exact connection and track logs and
+  read, metadata update and play count error messages. The unmutated suite
+  passed **20/20** on the simulated backend. Replay of the same nine native
+  mutants went from **0/9 to 9/9 assertion kills**. SQLite evidence is in
+  `~/.cache/qs-dec07-mtp-proof/reports`. Physical device operation remains
+  outside this test.
+- Qualify 0.15.20 from the exact staged tree. The complete local gate uses
+  `~/.cache/qs-gate-dec08-release` and the existing 80% mutation ratchet.
+  Await green main CI before tagging and verify the published asset checksums.
+
 ## Libre.fm handshake investigation — 2026-12-06
 
 - [x] Trace built-in and custom sites for issue #11. Both GUI and CLI use the

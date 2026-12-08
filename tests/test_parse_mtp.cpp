@@ -95,6 +95,7 @@ class ParseMtpTest : public QObject {
     Q_OBJECT
    private slots:
     void init() { QTest::failOnWarning(QRegularExpression(".*")); }
+    void initTestCase() { qRegisterMetaType<LOG_LEVEL>(); }
 
     void defaultsRetainRealAdapter() {
         // Initialize the real library without opening or discovering devices.
@@ -215,6 +216,37 @@ class ParseMtpTest : public QObject {
         QVERIFY(!fake.wrongArguments);
     }
 
+    void reportsConnectionAndTrackDiagnostics_data() {
+        QTest::addColumn<bool>("hasTrack");
+        QTest::newRow("named-player") << true;
+        QTest::newRow("empty-unnamed-player") << false;
+    }
+
+    void reportsConnectionAndTrackDiagnostics() {
+        QFETCH(bool, hasTrack);
+        FakeMtp fake;
+        fake.named = hasTrack;
+        if (!hasTrack) fake.tracks[0].clear();
+        Parse_MTP parser(fake.backend());
+        QSignalSpy logs(&parser, &Parse::add_log);
+        parser.open("", 0);
+
+        const QList<QPair<LOG_LEVEL, QString>> expected = {
+            {LOG_DEBUG, "MTP: Attempting to connect device(s)"},
+            {LOG_INFO, "MTP: Successfully connected"},
+            {LOG_DEBUG, hasTrack ? "MTP: Friendly name: Fictional Player" : "MTP: Friendly name: (NULL)"},
+            {hasTrack ? LOG_TRACE : LOG_INFO,
+             hasTrack ? "Björk 示例 : Test Title : Test Album : 9 : 180 : 2" : "MTP: No tracks."},
+            {LOG_INFO, hasTrack ? "Found 2 entries, 1 of 1 tracks had playcount information"
+                                : "Found 0 entries, 0 of 0 tracks had playcount information"},
+        };
+        QCOMPARE(logs.size(), expected.size());
+        for (qsizetype i = 0; i < expected.size(); ++i) {
+            QCOMPARE(logs[i][0].value<LOG_LEVEL>(), expected[i].first);
+            QCOMPARE(logs[i][1].toString(), expected[i].second);
+        }
+    }
+
     void emptyDeviceAndUnnamedPlayer() {
         FakeMtp fake;
         fake.tracks[0].clear();
@@ -250,10 +282,15 @@ class ParseMtpTest : public QObject {
         connect(&parser, &Parse::entry, this, [&](scrob_entry) { ++emitted; });
         QSignalSpy completed(&parser, &Parse::open_finished);
         QSignalSpy cleared(&parser, &Parse::clear_finished);
+        QSignalSpy logs(&parser, &Parse::add_log);
         parser.open("", 0);
         QCOMPARE(completed.size(), 1);
         QVERIFY(!completed[0][0].toBool());
         QCOMPARE(completed[0][1].toString(), "MTP: Failed to read tracks");
+        const auto errorIndex = logs.size() - (partialListing ? 1 : 2);
+        QVERIFY(errorIndex >= 0);
+        QCOMPARE(logs[errorIndex][0].value<LOG_LEVEL>(), LOG_ERROR);
+        QCOMPARE(logs[errorIndex][1].toString(), "MTP: Failed to retrieve track listing");
         QCOMPARE(emitted, 0);
         QCOMPARE(fake.destroyed, partialListing ? 2 : 1);
         parser.clear();
@@ -268,6 +305,7 @@ class ParseMtpTest : public QObject {
         Parse_MTP parser(fake.backend());
         QSignalSpy completed(&parser, &Parse::open_finished);
         QSignalSpy cleared(&parser, &Parse::clear_finished);
+        QSignalSpy logs(&parser, &Parse::add_log);
         parser.open("", 0);
         QVERIFY(completed[0][0].toBool());
         fake.updateFailure = 1;
@@ -275,6 +313,9 @@ class ParseMtpTest : public QObject {
         QCOMPARE(cleared.size(), 1);
         QVERIFY(!cleared[0][0].toBool());
         QCOMPARE(cleared[0][1].toString(), "MTP: Failed to clear tracks");
+        QVERIFY(!logs.isEmpty());
+        QCOMPARE(logs.last()[0].value<LOG_LEVEL>(), LOG_ERROR);
+        QCOMPARE(logs.last()[1].toString(), "MTP: Failed to update track metadata");
         QCOMPARE(fake.updated, QList<uint32_t>{7});
         QCOMPARE(fake.destroyed, 8);
         fake.updateFailure = -1;
@@ -335,9 +376,13 @@ class ParseMtpTest : public QObject {
         int emitted = 0;
         connect(&parser, &Parse::entry, this, [&](scrob_entry) { ++emitted; });
         QSignalSpy completed(&parser, &Parse::open_finished);
+        QSignalSpy logs(&parser, &Parse::add_log);
         parser.open("", 0);
         QCOMPARE(completed.size(), 1);
         QVERIFY(!completed[0][0].toBool());
+        QVERIFY(!logs.isEmpty());
+        QCOMPARE(logs.last()[0].value<LOG_LEVEL>(), LOG_ERROR);
+        QCOMPARE(logs.last()[1].toString(), "MTP: Excessive play count");
         QCOMPARE(emitted, 0);
         QCOMPARE(fake.destroyed, 1);
     }
