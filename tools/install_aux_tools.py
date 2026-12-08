@@ -31,9 +31,9 @@ RESOLUTION = {
         "sha256": "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4",
     },
     "graphviz": {
-        "version": "16.1.2",
-        "url": "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.2/graphviz-16.1.2.tar.xz",
-        "sha256": "9780938f03659e2effbbfbbaec94940108e794199b73196fa339ca911890e8c9",
+        "version": "16.1.3",
+        "url": "https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.3/graphviz-16.1.3.tar.xz",
+        "sha256": "aa41b9b8f670bc5e898b79ea450751c4f8a6c726c5e15b5a76b0e083e88fd823",
     },
 }
 MANIFEST = "aux-tools-manifest.json"
@@ -212,7 +212,7 @@ def install(args: argparse.Namespace) -> Path:
         except BaseException:
             shutil.rmtree(prefix)
             raise
-    print(f"Qualified pkgconf 3.0.11 and Graphviz 16.1.2: {prefix}")
+    print(f"Qualified pkgconf 3.0.11 and Graphviz 16.1.3: {prefix}")
     return prefix
 
 

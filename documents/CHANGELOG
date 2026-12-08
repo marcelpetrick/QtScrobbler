@@ -1,3 +1,10 @@
+* version 0.15.19 (2026-12-07)
+- Fix the built-in Libre.fm handshake by connecting directly to the new host
+  over HTTPS. Existing accounts pick up the endpoint automatically.
+- Refresh the Linux and Windows build documentation and bundled help.
+- Update the checksum-pinned ICU security package, Graphviz, the Python build
+  and quality tools, and the GitHub release action.
+
 * version 0.15.18 (2026-12-07)
 - Align the README, test commands, release guide, help and manpages with the
   current CLI, GUI, platform coverage, and submission behavior.

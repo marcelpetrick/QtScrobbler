@@ -1,9 +1,11 @@
 # Qt 6.12 and quality improvement plan
 
-P0 and the broad behavior suites are implemented. C++23 is qualified, main CI
-is green and v0.15.13 is the latest release. The 80% mutation goal is met
-(1390/1734, 80.16%, Mull 0.39.1) and enforced. The owner's live test scrobble
-and the final completion review remain open. Updated 2026-11-28; see "Remaining work" below.
+P0 and the broad behavior suites are implemented. The C++23 pipeline enforces
+99% line coverage, 95% branch coverage, and an 80% mutation score. See the
+December audit for the latest local measurements and GitHub for the
+[current CI](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml)
+and [latest public release](https://github.com/marcelpetrick/QtScrobbler/releases/latest).
+The owner's authenticated Last.fm acceptance check remains open.
 
 This is the living execution record. Every implementation commit must update this file with
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
@@ -23,11 +25,41 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       Coverage was **2727/2754 lines**, **1041/1077 branches**, and mutation
       killed **1389/1735** at the 80% ratchet. The fresh installer also
       verified the original ICU package from Ubuntu Snapshot.
-- [ ] Merge PR #12 after GitHub CI and checks pass. Confirm the issue reply
-      and closure on #11.
+- [x] Merge [PR #12](https://github.com/marcelpetrick/QtScrobbler/pull/12). Linux, Windows, CodeQL,
+      Dependency Review and the exact local gate passed. Main received
+      `16a5303`. The [maintainer reply](https://github.com/marcelpetrick/QtScrobbler/issues/11#issuecomment-7479187800)
+      was posted and GitHub confirmed issue #11 closed as completed.
 - [ ] Qualify the December dependency refresh and publish from green main.
       Verify the Linux tarball, AppImage and Windows ZIP, their checksums,
       the release notes and the live badges.
+
+### December dependency refresh
+
+- Seven exact Python updates: gcovr 8.8 → 8.9, idna 3.20 → 3.21, lxml 6.1.3 →
+  6.2.1, pyppmd 1.3.1 → 1.3.3, soupsieve 4.1.3 → 4.1.4, texttable 1.7.3 →
+  1.7.4, and clang-tidy 23.1.4 → 23.1.6. Updated lxml also includes the
+  update proposed in Dependabot PR #10. All 37 exact bootstrap and quality
+  pins install with CPython 3.15.2 and pass `pip check`. The updated analyzer
+  passed the static preflight. Evidence is in `~/.cache/qs-dec06-python.v35GVW`.
+- Upgrade Graphviz 16.1.2 → 16.1.3 and the Ubuntu ICU runtime
+  74.2-1ubuntu3.1 → 74.2-1ubuntu3.2. The exact upstream hashes, fresh private
+  install, reuse, 21 offline installer tests, 429 pkgconf upstream checks,
+  Graphviz SVG render and the native Qt mutation preflight passed. Evidence is
+  in `~/.cache/qs-native-dec07.91p7DI`.
+- Update the release action to v3.0.5 at
+  `88b783939ccdbabad21b9a37510aed7fad5f2e60`. Verified all six action pins
+  against their upstream tags. Reviewed the Linux and Windows Qt 6.12.1 SDK
+  archives and verified all ten SHA-256 sidecars. Keep the LLVM 20.1.8 ABI for
+  Mull and Clazy. Preserve the current stable CMake, zlib, Mull, Clazy,
+  Cppcheck, pkgconf, libmtp and AppImage tool pins.
+- The complete 0.15.19 gate passed with the refreshed pinned environment
+  in `~/.cache/qs-gate-dec07-release-retry`. It covered **2727/2754 lines**
+  and **1041/1077 branches** and assertion-killed **1390/1735**
+  native mutants (80.115%). Local release AppImage smoke also passed
+  under Xvfb with its bundled Qt runtime. Verify complete main CI and the
+  published release before closing the release item. The first complete run
+  filled the disk. Its partial logs and compressed raw profiles are retained
+  in `~/.cache/qs-gate-dec07-release` and do not qualify the candidate.
 
 ## Libre.fm handshake investigation — 2026-12-06
 
@@ -51,9 +83,10 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       passed **29/29 CTests** with Qt 6.12.1. Both focused proxy rows passed,
       including verification that the failed handshake leaves the track unsent.
       Local reports are in `~/.cache/qs-gate-issue11-quick`.
-- [ ] Review the change independently, run local and PR checks, merge the
-      linked PR, verify main CI, and follow up on the issue. The complete
-      local application gate is in `~/.cache/qs-gate-issue11-full`.
+- [x] Review, qualify and merge the linked PR, reply to the reporter, and
+      verify issue #11 closed. The exact local report for the merged change
+      is in `~/.cache/qs-gate-issue11-ci-full`. Main and release qualification
+      for the December update are tracked above.
 - CI run 47712188121 failed before the app build. The pinned Ubuntu
   `libicu74 74.2-1ubuntu3.1` package returned HTTP 404 from the live archive.
   The official 2026-11-27 Ubuntu snapshot serves the same SHA-256 digest.
@@ -64,7 +97,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   the Markdown and shipped documentation with the current product, and
   publish a new GitHub release after complete local and main CI qualification.
 
-## Remaining work — 2026-11-28 (resume here)
+## Historical status and remaining work — 2026-11-28
 
 State: `main` at 0.15.15 equals `origin/main`; CI is green through 0.15.14
 (46089541735). v0.15.13 is the latest release, verified. No open issues or

@@ -34,7 +34,7 @@ The fixed LLVM package revision is
 [apt.llvm.org's noble LLVM 20 repository](https://apt.llvm.org/noble/).
 It includes Clang, the LLVM shared library, Clang common/runtime packages, linker tools,
 `llvm-cov-20`, and `llvm-profdata-20`. Supporting libedit2, security-updated libxml2 `2.9.14+dfsg-1.3ubuntu3.10`,
-and ICU 74 `74.2-1ubuntu3.1` come from
+and ICU 74 `74.2-1ubuntu3.2` ([Ubuntu security update](https://ubuntu.com/security/notices/USN-9210-1)) come from
 [Ubuntu noble's official archive](https://archive.ubuntu.com/ubuntu/).
 The Mull engine and LLVM 20 plugin come from the
 [Mull 0.39.1 release](https://github.com/mull-project/mull/releases/tag/0.39.1).
@@ -195,6 +195,7 @@ This section is append-only. New evidence adds a dated row and preserves old res
 | 2026-11-17 | Complete native campaign, client 0.13.69 (`d07b90e`); all CTests, GUI and CLI executables, MTP enabled, corrected call-removal plugin | **1195 / 1766 assertion-killed (67.667%) locally; 1193 / 1766 (67.554%) in Actions run 44167982834** | First complete qualified score. 95% goal FAIL; owner chose a 67% ratchet gate. 571 mutants not assertion-killed remain the work list |
 | 2026-11-27 | Complete gates on exact trees: 0.15.9, 0.15.10 (Mull 0.38.0) and 0.15.11 (Mull 0.39.1, `--no-cache`) | 1382/1734 (79.70%), 1388/1734 (80.05%), 1390/1734 (80.16%) assertion-killed; every mandatory stage PASS | New tests were each proven against their mutant, and the reviewed equivalents are listed in `plan.md`. The 80% goal is met and `MUTATION_MINIMUM` enforces 80. Mull 0.39.1 generated the same mutant set |
 | 2026-12-07 | Complete gate on the exact Libre.fm and ICU recovery snapshot, 0.15.17 | 1389/1735 (80.058%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
+| 2026-12-07 | Complete local gate on the 0.15.19 dependency refresh | 1390/1735 (80.115%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 
 The spike's exact failures were `chronologicalOrdering`: reversal made
 `entry_less_than(earlier, later)` false; an inclusive comparison made equal timestamps

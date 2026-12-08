@@ -1,12 +1,12 @@
 # Dependency inventory
 
-Reviewed 2026-11-17 and again 2026-11-24 using upstream release APIs and registries. `plan.md` tracks the
+Latest review 2026-12-07 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
 remaining qualification work. Build compatibility minima and exact tested SDK versions
 serve different purposes: CMake permits compatible consumers; provisioning pins the SDK.
 
 | Component | Previous project selection | Selected or measured | Source / status |
 | --- | --- | --- | --- |
-| Qt Core, Network, Sql, Xml, Widgets, Test and tools | >=6.8, CI 6.8.* | 6.12.1 (`6.12.1-0-202611180427`) | [Official open-source release](https://download.qt.io/official_releases/qt/6.12/6.12.1/); newest stable 2026-11-24, 6.13 is pre-release only |
+| Qt Core, Network, Sql, Xml, Widgets, Test and tools | >=6.8, CI 6.8.* | 6.12.1 (`6.12.1-0-202611180427`) | [Official open-source release](https://download.qt.io/official_releases/qt/6.12/6.12.1/); latest stable at review |
 | Qt for Windows (release ZIP) | Absent | 6.12.1 MinGW kit with MinGW 15.1.0 (`15.1.0-202610271023`) | [Qt repository](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_mingw/); five archives SHA-256 pinned in `tools/qt-sdk-windows-x86_64.sha256` |
 | Qt installer | Indirect Action provisioning | aqtinstall 3.3.0 from both Python locks | [PyPI](https://pypi.org/project/aqtinstall/3.3.0/); all five Linux SDK archives are SHA-256 pinned |
 | CMake / CTest | >=3.28; local 4.4.4 | 4.5.1 (Linux and Windows archives) qualified; compatibility floor retained | [Upstream release](https://github.com/Kitware/CMake/releases/tag/v4.5.1) |
@@ -14,14 +14,14 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | Compiler | OS-selected | GCC 16.2.1 locally | Exact CI compiler/environment lock pending |
 | pkg-config implementation | Host pkgconf 3.0.7 | Private pkgconf 3.0.11 | Checksum-pinned installer and 429 upstream checks; final project qualification pending |
 | Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.2 | [Private interpreter qualification](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
-| Coverage frontend | Absent | gcovr 8.8 installed for qualification | [PyPI](https://pypi.org/project/gcovr/8.8/); measurement/gate pending |
+| Coverage frontend | Absent | gcovr 8.9 in the quality lock | [PyPI](https://pypi.org/project/gcovr/8.9/); the line and branch gate uses LLVM coverage |
 | Mutation engine | Absent | Mull 0.39.1 qualified with LLVM 20.1.8 (upgraded from 0.38.0 on 2026-11-27, owner-approved) | [Upstream release](https://github.com/mull-project/mull/releases/tag/0.39.1); latest stable; published selected release provides the LLVM 20 ABI, while the local system Clang is 23.1.1. 0.39 pins the same libirm commit `dfaf966` as 0.38.0, so the call-removal correction builds unchanged and is requalified by the Qt semantic preflight against the 0.39.1 plugin. 0.39 also mutates templates and default member initializers; result caching is disabled with `--no-cache` |
 | Clazy standalone | Ubuntu Clazy 1.11 / LLVM 15 | CI builds 1.17.1 against LLVM 20.1.8 | [Upstream source tag](https://invent.kde.org/sdk/clazy/-/tags/v1.17.1); checksum-pinned source and development archives support C++23 analysis |
 | Cppcheck | Ubuntu Cppcheck 2.13.0 | CI builds 2.22.0 | [Upstream release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.22.0); source is SHA-256 pinned |
 | checkout Action | v4 | v7.0.1, immutable SHA | CI/release workflows |
 | upload-artifact Action | v4 | v7.0.2, immutable SHA | CI/release workflows |
 | download-artifact Action | Absent | v8.0.2, immutable SHA `9000827c…8333` | Release workflow; moves the Windows ZIP to the publishing job |
-| action-gh-release | v2 | v3.0.4, immutable SHA | Release workflow; publishing still requires authorization |
+| action-gh-release | v2 | v3.0.5, immutable SHA `88b78393…2e60` | Release workflow; publishing still requires authorization |
 | linuxdeploy (AppImage) | Absent | 1-alpha-20251107-1, SHA-256 pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy/releases/tag/1-alpha-20251107-1); newest non-continuous release; release workflow only |
 | linuxdeploy-plugin-qt | Absent | 1-alpha-20250213-1, SHA-256 `15106be8…c92724` pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/tag/1-alpha-20250213-1); newest non-continuous release; upstream publishes no digest, so the hash was measured on download (12317424 bytes, two consistent fetches); bundles Qt 6.12 into the AppImage |
 
@@ -47,8 +47,12 @@ python3 -m venv /path/to/quality-tools
 export PATH=/path/to/quality-tools/bin:$PATH
 tools/install_qt_sdk.sh /path/to/new/Qt /path/to/dependency-reports
 
+run_dir=$(mktemp -d "$HOME/.cache/qs-gate.XXXXXX")
+mkdir "$run_dir/tmp"
 QTSCROBBLER_QT_PREFIX=/path/to/new/Qt/6.12.1/gcc_64 \
-QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir /tmp/qtscrobbler-reports
+ZLIB_ROOT=/path/to/zlib QTSCROBBLER_JOBS=4 \
+QTSCROBBLER_BUILD_DIR="$run_dir/build" TMPDIR="$run_dir/tmp" \
+  ./localPipeline.sh --noRun --noOpen --report-dir "$run_dir/reports"
 ```
 
 The installer requires a new directory and verifies the five Qt 6.12.1 Linux
@@ -84,7 +88,7 @@ see the native resolution below for the artifact hash.
 
 ## Native quality resolution added during qualification
 
-- `clang-format==23.1.5` and `clang-tidy==23.1.4` are exact Python wheel pins;
+- `clang-format==23.1.5` and `clang-tidy==23.1.6` are exact Python wheel pins;
   both were looked up on PyPI and installed into the isolated quality environment.
   Formatting and analyzer versions are independent of the ABI-matched LLVM 20
   compiler used for coverage/Mull.
@@ -148,9 +152,9 @@ unchanged. See [native mutation details](MUTATION_TESTING.md).
 
 ## Refreshed auxiliary tools
 
-The [fresh all-tools audit](DEPENDENCY_REVIEW_2026-11-17.md) verifies the complete
+The [2026-11-17 dependency audit](DEPENDENCY_REVIEW_2026-11-17.md) verifies the complete
 Python lock, SDK, native tooling, host/runtime inventory and Action SHAs. Install
-updated pkgconf 3.0.11 and Graphviz 16.1.2 without modifying the host:
+updated pkgconf 3.0.11 and [Graphviz 16.1.3](https://gitlab.com/graphviz/graphviz/-/releases/16.1.3) without modifying the host:
 
 ```sh
 python3 tools/install_aux_tools.py --prefix /path/to/aux-tools
@@ -166,9 +170,8 @@ The source build requires make, a C/C++ compiler, bison and flex. These bootstra
 and host/runtime versions remain distinct from the pinned selected tools; the
 fresh audit records current compatibility/environment gaps explicitly.
 
-Local private install/reuse and nine installer contracts passed; the complete
-application gate and actual Actions must qualify the updated selection before
-calling the whole dependency refresh complete.
+The installer retains package provenance, a private plugin inventory, and
+qualification logs. See the [execution plan](plan.md) for whole-project results.
 
 Offline qualification additionally requires Linux user/network namespaces,
 util-linux `unshare`, iproute2 `ip` and `dbus-daemon`; the workflows explicitly

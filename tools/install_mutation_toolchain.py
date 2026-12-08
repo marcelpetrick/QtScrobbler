@@ -47,10 +47,10 @@ LLVM_PACKAGES = {
     "llvm-20-linker-tools": "c11f46cbd732b3c4e0aa9df8c964f7b96b93b7b3a9e8a4dd939182d0282fc5f9",
     "llvm-20": "48911311c972fa02d2d20978d0f7b8360f1681fbd0308560bdc06632583e60e5",
 }
-ICU_ARTIFACT_PATH = "pool/main/i/icu/libicu74_74.2-1ubuntu3.1_amd64.deb"
+ICU_ARTIFACT_PATH = "pool/main/i/icu/libicu74_74.2-1ubuntu3.2_amd64.deb"
 ICU_ARTIFACT_URL = "https://archive.ubuntu.com/ubuntu/" + ICU_ARTIFACT_PATH
 ARCHIVED_ARTIFACTS = {
-    ICU_ARTIFACT_URL: "https://snapshot.ubuntu.com/ubuntu/20261127T000000Z/" + ICU_ARTIFACT_PATH,
+    ICU_ARTIFACT_URL: "https://snapshot.ubuntu.com/ubuntu/20261206T220000Z/" + ICU_ARTIFACT_PATH,
 }
 ARTIFACTS = [
     (LLVM_BASE + f"{name}_{LLVM_VERSION}_amd64.deb", digest)
@@ -63,7 +63,7 @@ ARTIFACTS = [
      "libxml2_2.9.14+dfsg-1.3ubuntu3.10_amd64.deb",
      "c5a065f85c1e6f605741e365e40cad71c3ceb0e85e2791400bd35b8896e12ad1"),
     (ICU_ARTIFACT_URL,
-     "c9a70989678660eed9a1e904c74fa043da8bec8e2036856fc16e31ced79b04f8"),
+     "1a4465788cd7b4dc9ebb48d1111794c00d3404c3a25c4b899c909258f95e1f8b"),
     (MULL_BASE + "Mull-0.39.1-ubuntu-amd64-24.04.deb",
      "5a39de65f8e78b93cc9f15fce7b24583af1dd14d84f5b41baf742cc556149617"),
     (MULL_BASE + "Mull-20-0.39.1-LLVM-20.1.2-ubuntu-amd64-24.04.deb",

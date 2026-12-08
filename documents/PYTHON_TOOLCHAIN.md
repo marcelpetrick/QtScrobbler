@@ -107,12 +107,20 @@ write/extract roundtrip also passed. A binary-only installation is
 therefore not the qualified installation mode. Native build dependencies must
 remain available while creating this environment.
 
-Observed executables: aqtinstall 3.3.0, gcovr 8.8, clang-format 23.1.5 and
-clang-tidy 23.1.4. Imports exercised SSL, hashes, SQLite, zlib/bzip2/lzma/zstd,
+The original prototype ran aqtinstall 3.3.0, gcovr 8.8, clang-format 23.1.5
+and clang-tidy 23.1.4. Imports exercised SSL, hashes, SQLite, zlib/bzip2/lzma/zstd,
 ctypes, tar handling, subprocesses, venv, and the compiled 7-Zip helper modules.
 Host libraries used by this prototype remain separately inventoried; for example,
 its Python SSL module uses OpenSSL 3.6.5 and its SQLite module uses SQLite 3.53.4.
 This Python update does not claim those libraries were upgraded or bundled.
+
+## December dependency refresh
+
+The December 2026 candidate retains Python 3.15.2 and all six bootstrap pins.
+The updated quality lock contains gcovr 8.9, idna 3.21, lxml 6.2.1, pyppmd 1.3.3,
+soupsieve 4.1.4, texttable 1.7.4, and clang-tidy 23.1.6. A private environment
+installed both locks with the workflow commands, passed `pip check`, and
+verified XML imports, the 7-Zip round trip, and the analyzer launch.
 
 ## Retained prototype evidence
 
