@@ -7,8 +7,10 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QTimeZone>
 #include <QUrlQuery>
 #include <QtTest>
+#include <algorithm>
 
 #include "common.h"
 #include "test_environment.h"
@@ -90,17 +92,26 @@ class CliTest : public QObject {
         QByteArray error;
     };
 
-    static Result run(const QStringList& arguments, const QString& home) {
+    static Result run(const QStringList& arguments, const QString& home, const QString& locale = "C.UTF-8",
+                      const QString& timezone = "UTC", bool enforceFileMode = false) {
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
         environment.insert("HOME", home);
         environment.insert("XDG_CONFIG_HOME", home);
         environment.insert("XDG_CACHE_HOME", home);
-        environment.insert("LC_ALL", "C.UTF-8");
-        environment.insert("TZ", "UTC");
+        environment.insert("LC_ALL", locale);
+        environment.insert("LANGUAGE", locale.section('.', 0, 0));
+        environment.insert("TZ", timezone);
         environment.remove("POSIXLY_CORRECT");
         process.setProcessEnvironment(environment);
-        process.start(CLI_BINARY, arguments);
+        if (enforceFileMode) {
+            QStringList restricted{"--bounding-set=-dac_override,-dac_read_search", "--inh-caps=-all",
+                                   "--ambient-caps=-all", "--", CLI_BINARY};
+            restricted.append(arguments);
+            process.start("setpriv", restricted);
+        } else {
+            process.start(CLI_BINARY, arguments);
+        }
         Result result;
         result.started = process.waitForStarted(2000);
         QElapsedTimer timer;
@@ -179,6 +190,50 @@ class CliTest : public QObject {
         QVERIFY(result.output.contains("-d, --database"));
         QCOMPARE(result.error, QByteArray());
     }
+
+#ifdef Q_OS_LINUX
+    void localizedHelp() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const Result result = run({"--help"}, directory.path(), "de_DE.UTF-8");
+        QVERIFY2(result.started && !result.timedOut, diagnostics(result).constData());
+        QCOMPARE(result.exitStatus, QProcess::NormalExit);
+        QCOMPARE(result.exitCode, 0);
+        QVERIFY(result.output.contains("Diese Hilfe anzeigen"));
+        QCOMPARE(result.error, QByteArray());
+    }
+
+    void helpReportsDaylightSaving() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        const QList<QByteArray> zones{"Australia/Sydney", "America/New_York", "Pacific/Auckland", "Europe/London"};
+        const auto zone = std::find_if(zones.cbegin(), zones.cend(),
+                                       [&now](const QByteArray& name) { return QTimeZone(name).isDaylightTime(now); });
+        QVERIFY(zone != zones.cend());
+        const Result result = run({"--help"}, directory.path(), "C.UTF-8", QString::fromLatin1(*zone));
+        QVERIFY2(result.started && !result.timedOut, diagnostics(result).constData());
+        QCOMPARE(result.exitStatus, QProcess::NormalExit);
+        QCOMPARE(result.exitCode, 0);
+        QVERIFY2(result.output.contains("Daylight saving: Yes\n"), result.output.constData());
+        QCOMPARE(result.error, QByteArray());
+    }
+
+    void unreadableConfigurationIsRejected() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString path = directory.filePath("unreadable.ini");
+        QVERIFY(write(path, "[Custom]\nenabled=false\n"));
+        QVERIFY(QFile::setPermissions(path, {}));
+        // The offline Linux namespace maps this process to root. Exercise ordinary file permissions.
+        const Result result =
+            run({"--file", "--config", path, "--location", directory.path()}, directory.path(), "C.UTF-8", "UTC", true);
+        QVERIFY2(result.started && !result.timedOut, diagnostics(result).constData());
+        QCOMPARE(result.exitStatus, QProcess::NormalExit);
+        QCOMPARE(result.exitCode, 1);
+        QCOMPARE(result.error, "Unable to read configuration file: " + path.toUtf8() + '\n');
+    }
+#endif
 
     void invalidArguments_data() {
         QTest::addColumn<QStringList>("arguments");

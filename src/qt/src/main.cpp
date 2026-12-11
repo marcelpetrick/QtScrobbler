@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
     QTextStream error(stderr);
     opterr = 0;
 
-    while (1) {
+    for (;;) {
         const struct option long_options[] = {{"help", no_argument, nullptr, 'h'},
                                               {"config", required_argument, 0, 'c'},
                                               {"verbose", required_argument, 0, 'v'},

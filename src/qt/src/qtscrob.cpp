@@ -322,7 +322,7 @@ void QTScrob::open(SCROBBLE_METHOD method) {
 }
 
 void QTScrob::parse(SCROBBLE_METHOD method, QString fileDir) {
-    if (!fileDir.isEmpty()) last_mountpoint = fileDir;
+    last_mountpoint = fileDir;
     scrob->parse(method, fileDir);
 }
 
@@ -344,6 +344,7 @@ void QTScrob::parsed(bool success) {
         scrob->conf->mru.prepend(last_mountpoint);
     }
 
+    scrob->clear_method();
     set_open_buttons();
 }
 
@@ -521,6 +522,8 @@ void QTScrob::changeRow(int r, int c) {
                 }
             }
             break;
+        default:
+            return;
     }
 
     /*
@@ -539,17 +542,12 @@ void QTScrob::scrobble() {
         return;
     }
 
-    // make sure the widget appears before we submit()
-    QCoreApplication::processEvents();
-
     lblStatus->setText(tr("Submitting data to server..."));
     btnSubmit->setEnabled(false);
 
-    if (scrob->submit()) {
-        if (winProgress == NULL) {
-            winProgress = new Progress(this);
-            connect(scrob, &Scrobble::signalCancelProgress, winProgress, &Progress::cancel, Qt::QueuedConnection);
-        }
+    if (scrob->submit() && !scrob->submissions.isEmpty()) {
+        winProgress = new Progress(this);
+        connect(scrob, &Scrobble::signalCancelProgress, winProgress, &Progress::cancel, Qt::QueuedConnection);
         winProgress->show();
     }
 }
@@ -577,9 +575,7 @@ void QTScrob::scrobbled(bool success) {
 }
 
 void QTScrob::set_open_buttons() {
-    // don't allow more than one parser method to be opened at a time
-    // (unless the last method opened 0 tracks)
-    bool const state(!(scrob->get_parser_busy() && scrob->get_num_tracks()));
+    const bool state = !scrob->get_parser_busy();
 
     actOpen->setEnabled(state);
     actOpeniTunes->setEnabled(state);

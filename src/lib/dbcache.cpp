@@ -108,32 +108,28 @@ bool DBCache::init() {
 }
 
 bool DBCache::create() {
-    bool ok = query.exec(
-        "create table schema "
-        "(name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(name))");
-    if (!ok) {
-        emit add_log(LOG_INFO, QString("DB: failed to create table schema: %1").arg(query.lastError().text()));
+    // SQLite commits each statement separately outside a transaction. A failure during
+    // initialization must not leave a version row for a schema that never finished.
+    const QPair<QString, QString> statements[] = {
+        {"BEGIN", "begin schema transaction"},
+        {"create table schema (name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(name))", "create table schema"},
+        {QString("insert into schema (name,value) values ('version', '%1')").arg(DB_CURRENT_SCHEMA),
+         "insert version schema"},
+        {"create table track_length (artist TEXT NOT NULL, title TEXT NOT NULL, "
+         "length INT NOT NULL, timestamp INT NOT NULL, PRIMARY KEY(artist, title))",
+         "create table track_length"},
+        {"COMMIT", "commit schema transaction"},
+    };
+    for (const auto& [statement, operation] : statements) {
+        if (query.exec(statement)) continue;
+        const QString error = query.lastError().text();
+        db.rollback();
+        // Closing the cache's connection also releases any outstanding lock if
+        // SQLite already invalidated the transaction or could not roll it back.
+        db.close();
+        emit add_log(LOG_INFO, QString("DB: failed to %1: %2").arg(operation, error));
         return false;
     }
-
-    ok = query.exec(QString("insert into schema (name,value) "
-                            "values ('version', '%1')")
-                        .arg(DB_CURRENT_SCHEMA));
-    if (!ok) {
-        emit add_log(LOG_INFO, QString("DB: failed to insert version schema: %1").arg(query.lastError().text()));
-        return false;
-    }
-
-    ok = query.exec(
-        "create table track_length "
-        "(artist TEXT NOT NULL, title TEXT NOT NULL, "
-        "length INT NOT NULL, timestamp INT NOT NULL, "
-        "PRIMARY KEY(artist, title))");
-    if (!ok) {
-        emit add_log(LOG_INFO, QString("DB: failed to create table track_length: %1").arg(query.lastError().text()));
-        return false;
-    }
-
     return true;
 }
 

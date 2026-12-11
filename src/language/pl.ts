@@ -104,6 +104,10 @@
         <source>QTScrobbler Help</source>
         <translation>Pomoc</translation>
     </message>
+    <message>
+        <source>The bundled help is unavailable.</source>
+        <translation>Dołączona pomoc jest niedostępna.</translation>
+    </message>
 </context>
 <context>
     <name>MissingTimeProgress</name>
@@ -129,6 +133,10 @@
         <location filename="../lib/parse-ipod.cpp" line="71"/>
         <source>Parsing failed - iTunesDB file exceeds 256 MiB</source>
         <translation>Odczyt nie powiódł się — plik iTunesDB przekracza 256 MiB</translation>
+    </message>
+    <message>
+        <source>Parsing failed - unable to read iTunesDB at %1</source>
+        <translation>Odczyt nie powiódł się — nie można odczytać iTunesDB w %1</translation>
     </message>
     <message>
         <location filename="../lib/parse-ipod.cpp" line="94"/>
@@ -184,6 +192,14 @@
         <location filename="../lib/parse-ipod.cpp" line="356"/>
         <source>Parsing failed - unable to open Play Counts at %1</source>
         <translation>Odczyt nie powiódł się — nie można otworzyć Play Counts w %1</translation>
+    </message>
+    <message>
+        <source>Parsing failed - Play Counts file exceeds 256 MiB</source>
+        <translation>Odczyt nie powiódł się — plik Play Counts przekracza 256 MiB</translation>
+    </message>
+    <message>
+        <source>Parsing failed - unable to read Play Counts at %1</source>
+        <translation>Odczyt nie powiódł się — nie można odczytać Play Counts w %1</translation>
     </message>
     <message>
         <location filename="../lib/parse-ipod.cpp" line="368"/>

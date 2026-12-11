@@ -378,6 +378,54 @@ class GetTrackInfoTest : public QObject {
         QCOMPARE(finished.first().at(2).toInt(), 3);
     }
 
+    void cancellingOneReplyMayDestroyAnother() {
+        FakeManager manager;
+        GetTrackInfo client(&manager, QUrl("https://example.invalid/track"));
+        QSignalSpy finished(&client, &GetTrackInfo::finished);
+        client.get(1, track(), 0);
+        client.get(2, track(), 0);
+        QCOMPARE(manager.replies.size(), 2);
+
+        int aborts = 0;
+        auto linkReplies = [&](const QPointer<FakeReply>& source, const QPointer<FakeReply>& other) {
+            connect(source.data(), &QNetworkReply::finished, this, [source, other, &aborts] {
+                QCOMPARE(source->error(), QNetworkReply::OperationCanceledError);
+                ++aborts;
+                delete other.data();
+            });
+        };
+        // Either request can be cancelled first. Its finished callback deletes the other one.
+        linkReplies(manager.replies[0], manager.replies[1]);
+        linkReplies(manager.replies[1], manager.replies[0]);
+        client.cancel_pending();
+        QCOMPARE(aborts, 1);
+        QCOMPARE(finished.size(), 0);
+        QVERIFY(manager.replies[0].isNull() != manager.replies[1].isNull());
+        flushDeletes();
+        QVERIFY(manager.replies[0].isNull());
+        QVERIFY(manager.replies[1].isNull());
+    }
+
+    void destructorRejectsReentrantLookup() {
+        FakeManager manager;
+        GetTrackInfo* client = new GetTrackInfo(&manager, QUrl("https://example.invalid/track"));
+        QSignalSpy finished(client, &GetTrackInfo::finished);
+        client->get(1, track(), 0);
+        QCOMPARE(manager.replies.size(), 1);
+        bool cancellationObserved = false;
+        connect(manager.replies.first().data(), &QNetworkReply::finished, this, [&] {
+            cancellationObserved = true;
+            client->get(2, track(), 0);
+        });
+
+        delete client;
+        QVERIFY(cancellationObserved);
+        QCOMPARE(manager.requests.size(), 1);
+        QCOMPARE(finished.size(), 0);
+        flushDeletes();
+        QVERIFY(manager.replies.first().isNull());
+    }
+
     void defaultManagerAndThreadAreOwned() {
         auto* client = new GetTrackInfo;
         QPointer<QNetworkAccessManager> manager = client->findChild<QNetworkAccessManager*>();

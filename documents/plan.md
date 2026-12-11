@@ -40,6 +40,24 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       `~/.cache/qs-tools` prefix was absent. The isolated provisioning and
       entry inventory are in `~/.cache/qs-maint-dec11.usLnKT`.
 
+### December 11 branch coverage
+
+- Tests now exercise the remaining reachable error, cancellation and reentrancy
+  paths. The fixes they exposed: iPod database and Play Counts reads are
+  bounded and reject short reads (new translated messages), a failed cache
+  schema creation rolls back instead of leaving a version row, a destroying
+  track-info worker rejects new lookups, a second submit while one runs is
+  ignored, a missing bundled help page shows an explanation, and the GUI
+  re-enables the open actions after an import of zero tracks. Fixture MTP
+  wrappers keep the GUI MTP test off USB. A direct listener that resolves a
+  missing length during `missing_times_start` must not trigger a lookup.
+- Isolated LLVM coverage of the working tree
+  (`~/.cache/qs-maint-dec11.usLnKT/branch/coverage2`) passed all CTests and
+  measured **2735/2749 lines (99.49%)** and **1056/1066 branches (99.06%)**,
+  up from 2727/2754 and 1041/1077. The 157-function mismatched-data warning is
+  unchanged from the 0.15.20 gate. Ten branch outcomes remain, mostly
+  defensive guards after re-entrant signals and the default settings status.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy
@@ -1557,9 +1575,8 @@ published during this checkpoint.
   already ran for this prepared version; do not bump again merely to resume its
   validation. Commit tested content with only that already-executed hook disabled,
   as AGENTS.md specifies.
-- Actual Actions run **44130632157** for `b79aca1` was checked again and remained
-  `in_progress`, without a conclusion. Recheck
-  <https://github.com/marcelpetrick/QtScrobbler/actions/runs/44130632157> after restart.
+- At this handoff, Actions run **44130632157** for `b79aca1` was still
+  `in_progress`. The run returned HTTP 404 in the December 11 link audit.
 - Checklist accounting: 24 complete / 73 open (97 total). This is not an estimate
   of implementation effort. Some open requirements have historical or partial
   evidence and need an explicit evidence audit before being checked off.

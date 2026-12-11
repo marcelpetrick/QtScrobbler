@@ -19,8 +19,16 @@ class ClientMessage(C.Structure):
                 ('format', C.c_int), ('data', C.c_long * 5)]
 
 
+class KeyEvent(C.Structure):
+    _fields_ = [('type', C.c_int), ('serial', C.c_ulong), ('send_event', C.c_int),
+                ('display', C.c_void_p), ('window', C.c_ulong), ('root', C.c_ulong),
+                ('subwindow', C.c_ulong), ('time', C.c_ulong), ('x', C.c_int), ('y', C.c_int),
+                ('x_root', C.c_int), ('y_root', C.c_int), ('state', C.c_uint),
+                ('keycode', C.c_uint), ('same_screen', C.c_int)]
+
+
 class Event(C.Union):
-    _fields_ = [('client', ClientMessage), ('padding', C.c_long * 24)]
+    _fields_ = [('client', ClientMessage), ('key', KeyEvent), ('padding', C.c_long * 24)]
 
 
 class WindowAttributes(C.Structure):
@@ -37,6 +45,81 @@ class WindowAttributes(C.Structure):
 
 
 IS_VIEWABLE = 2  # X11 IsViewable
+KEY_PRESS = 2
+CLIENT_MESSAGE = 33
+KEYSYM_F1 = 0xffbe
+
+
+def find_window(x, display, child, title):
+    deadline = time.monotonic() + 5
+    observed_titles = set()
+    while time.monotonic() < deadline and child.poll() is None:
+        root, parent, children, count = C.c_ulong(), C.c_ulong(), C.POINTER(C.c_ulong)(), C.c_uint()
+        if not x.XQueryTree(display, x.XDefaultRootWindow(display), C.byref(root), C.byref(parent), C.byref(children), C.byref(count)):
+            raise RuntimeError('cannot inspect private X tree')
+        try:
+            for candidate in children[:count.value]:
+                attributes = WindowAttributes()
+                if not x.XGetWindowAttributes(display, candidate, C.byref(attributes)) or attributes.map_state != IS_VIEWABLE:
+                    continue
+                name = C.c_void_p()
+                if x.XFetchName(display, candidate, C.byref(name)) and name.value:
+                    try:
+                        current_title = C.string_at(name)
+                        observed_titles.add(current_title)
+                        if current_title == title:
+                            protocols, number = C.POINTER(C.c_ulong)(), C.c_int()
+                            try:
+                                if x.XGetWMProtocols(display, candidate, C.byref(protocols), C.byref(number)):
+                                    if x.XInternAtom(display, b'WM_DELETE_WINDOW', 0) in protocols[:number.value]:
+                                        return candidate
+                            finally:
+                                if protocols:
+                                    x.XFree(protocols)
+                    finally:
+                        x.XFree(name)
+        finally:
+            if children:
+                x.XFree(children)
+        time.sleep(0.01)
+    raise RuntimeError(f'real Qt window {title.decode()} did not appear (observed {sorted(observed_titles)})')
+
+
+def check_process(x, display, binary, environment, arguments, config, help_title=None):
+    with subprocess.Popen([str(binary), *arguments], env=environment,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        try:
+            window = find_window(x, display, child, b'QTScrobbler')
+            if help_title:
+                event = Event()
+                root = x.XDefaultRootWindow(display)
+                key = x.XKeysymToKeycode(display, KEYSYM_F1)
+                # Xvfb has no window manager to assign focus to the mapped window.
+                x.XSetInputFocus(display, window, 0, 0)
+                event.key = KeyEvent(KEY_PRESS, 0, 1, display, window, root, 0, 0, 0, 0, 0, 0, 0, key, 1)
+                if not key or not x.XSendEvent(display, window, 0, 0, C.byref(event)):
+                    raise RuntimeError('private help shortcut failed')
+                x.XSync(display, 0)
+                find_window(x, display, child, help_title)
+
+            event = Event()
+            event.client = ClientMessage(CLIENT_MESSAGE, 0, 1, display, window,
+                                         x.XInternAtom(display, b'WM_PROTOCOLS', 0), 32,
+                                         (C.c_long * 5)(x.XInternAtom(display, b'WM_DELETE_WINDOW', 0), 0, 0, 0, 0))
+            # Qt destroys the window before the process necessarily exits.
+            if not x.XSendEvent(display, window, 0, 0, C.byref(event)):
+                raise RuntimeError('window close request failed')
+            x.XSync(display, 0)
+            _, errors = child.communicate(timeout=5)
+            if child.returncode or errors:
+                raise RuntimeError(f'GUI close failed ({child.returncode}): {errors.decode(errors="replace")}')
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=5)
+
+    if not config.is_file() or '[window]' not in config.read_text(encoding='utf-8'):
+        raise RuntimeError(f'GUI did not persist its window settings in {config.name}')
 
 
 def main():
@@ -51,6 +134,8 @@ def main():
     x.XGetWMProtocols.argtypes = [C.c_void_p, C.c_ulong, C.POINTER(C.POINTER(C.c_ulong)), C.POINTER(C.c_int)]
     x.XFetchName.argtypes = [C.c_void_p, C.c_ulong, C.POINTER(C.c_void_p)]
     x.XInternAtom.argtypes, x.XInternAtom.restype = [C.c_void_p, C.c_char_p, C.c_int], C.c_ulong
+    x.XKeysymToKeycode.argtypes, x.XKeysymToKeycode.restype = [C.c_void_p, C.c_ulong], C.c_ubyte
+    x.XSetInputFocus.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_ulong]
     x.XSendEvent.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_long, C.POINTER(Event)]
     x.XSync.argtypes = [C.c_void_p, C.c_int]
     x.XFree.argtypes = [C.c_void_p]
@@ -65,7 +150,6 @@ def main():
                                    '-nolisten', 'tcp'],
                                   pass_fds=(write_fd,), stdout=server_log, stderr=server_log)
         os.close(write_fd)
-        child = None
         display = None
         try:
             # Shared CI runners can need several seconds before Xvfb reports its display.
@@ -89,59 +173,14 @@ def main():
             environment = os.environ.copy()
             environment.update(HOME=temporary, XDG_CONFIG_HOME=temporary, XDG_CACHE_HOME=temporary,
                                XDG_RUNTIME_DIR=temporary, DISPLAY=display_name.decode(),
-                               QT_QPA_PLATFORM='xcb', QT_XCB_GL_INTEGRATION='none', LC_ALL='C.UTF-8')
-            child = subprocess.Popen([str(binary), '--config', str(config), '--verbose=0'], env=environment,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            deadline = time.monotonic() + 5
-            window = 0
-            while time.monotonic() < deadline and child.poll() is None and not window:
-                root, parent, children, count = C.c_ulong(), C.c_ulong(), C.POINTER(C.c_ulong)(), C.c_uint()
-                if not x.XQueryTree(display, x.XDefaultRootWindow(display), C.byref(root), C.byref(parent), C.byref(children), C.byref(count)):
-                    raise RuntimeError('cannot inspect private X tree')
-                try:
-                    for candidate in children[:count.value]:
-                        attributes = WindowAttributes()
-                        if not x.XGetWindowAttributes(display, candidate, C.byref(attributes)) or attributes.map_state != IS_VIEWABLE:
-                            continue
-                        name = C.c_void_p()
-                        if x.XFetchName(display, candidate, C.byref(name)) and name.value:
-                            try:
-                                if C.string_at(name) == b'QTScrobbler':
-                                    protocols, number = C.POINTER(C.c_ulong)(), C.c_int()
-                                    try:
-                                        if x.XGetWMProtocols(display, candidate, C.byref(protocols), C.byref(number)):
-                                            if x.XInternAtom(display, b'WM_DELETE_WINDOW', 0) in protocols[:number.value]:
-                                                window = candidate
-                                    finally:
-                                        if protocols:
-                                            x.XFree(protocols)
-                            finally:
-                                x.XFree(name)
-                finally:
-                    if children:
-                        x.XFree(children)
-                if not window:
-                    time.sleep(0.01)
-            if not window:
-                raise RuntimeError('real Qt main window did not appear')
-            event = Event()
-            event.client = ClientMessage(33, 0, 1, display, window,
-                                         x.XInternAtom(display, b'WM_PROTOCOLS', 0), 32,
-                                         (C.c_long * 5)(x.XInternAtom(display, b'WM_DELETE_WINDOW', 0), 0, 0, 0, 0))
-            # Qt destroys the window before the process necessarily exits.
-            if not x.XSendEvent(display, window, 0, 0, C.byref(event)):
-                raise RuntimeError('window close request failed')
-            x.XSync(display, 0)
-            output, errors = child.communicate(timeout=5)
-            if child.returncode or errors:
-                raise RuntimeError(f'GUI close failed ({child.returncode}): {errors.decode(errors="replace")}')
-            if not config.is_file():
-                raise RuntimeError('custom settings file disappeared')
-            print('PASS: private X11 main window appeared and closed normally; custom configuration retained')
+                               XDG_CONFIG_DIRS=str(home / 'system'), QT_QPA_PLATFORM='xcb',
+                               QT_XCB_GL_INTEGRATION='none', LC_ALL='C.UTF-8', LANGUAGE='')
+            check_process(x, display, binary, environment, ['--config', str(config), '--verbose=0'], config)
+            environment.update(LC_ALL='de_DE.UTF-8', LANGUAGE='de')
+            check_process(x, display, binary, environment, [], home / 'qtscrob' / 'qtscrob.conf',
+                          b'QTScrobbler-Hilfe')
+            print('PASS: private X11 GUI used custom and default settings and opened the translated Help dialog')
         finally:
-            if child and child.poll() is None:
-                child.kill()
-                child.communicate(timeout=5)
             if display:
                 x.XCloseDisplay(display)
             if read_fd >= 0:

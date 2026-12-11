@@ -29,7 +29,10 @@ Help::Help(QTScrob* parent) : QDialog(parent) {
     edtHelp->setReadOnly(true);
 
     QFile file(":/index.html");
-    if (file.open(QIODevice::ReadOnly)) edtHelp->setHtml(file.readAll());
+    if (file.open(QIODevice::ReadOnly))
+        edtHelp->setHtml(file.readAll());
+    else
+        edtHelp->setPlainText(tr("The bundled help is unavailable."));
 
     QVBoxLayout* layout = new QVBoxLayout;
     layout->setContentsMargins(0, 0, 0, 0);

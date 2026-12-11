@@ -27,6 +27,17 @@ if(HAVE_LIBMTP)
     set_tests_properties(parse_mtp PROPERTIES TIMEOUT 20 ENVIRONMENT "TZ=UTC;QT_QPA_PLATFORM=offscreen")
 endif()
 
+if(HAVE_LIBMTP AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Keep the GUI integration test on its real parser path without accessing USB.
+    target_compile_definitions(test_gui PRIVATE QTSCROBBLER_GUI_FAKE_MTP)
+    target_link_libraries(test_gui PRIVATE PkgConfig::LIBMTP)
+    foreach(symbol IN ITEMS LIBMTP_Init LIBMTP_Get_Connected_Devices LIBMTP_Release_Device_List
+            LIBMTP_Get_Friendlyname LIBMTP_Get_Tracklisting_With_Callback LIBMTP_Get_Errorstack
+            LIBMTP_Clear_Errorstack LIBMTP_destroy_track_t LIBMTP_Update_Track_Metadata)
+        target_link_options(test_gui PRIVATE "LINKER:--wrap=${symbol}")
+    endforeach()
+endif()
+
 target_include_directories(test_gui PRIVATE "${PROJECT_BINARY_DIR}/src/qt/scrobble_gui_autogen/include")
 target_compile_definitions(test_gui PRIVATE GUI_BINARY="$<TARGET_FILE:qtscrob>")
 add_dependencies(test_gui qtscrob)

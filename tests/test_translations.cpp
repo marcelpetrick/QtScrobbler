@@ -107,7 +107,7 @@ class TranslationsTest : public QObject {
                 ++active;
             }
         }
-        QCOMPARE(active, 223);
+        QCOMPARE(active, 227);
         QCOMPARE(historical, 46);
         QCOMPARE(sameText, 41);
         QVERIFY(translator.translate("QTScrob", "This key is deliberately absent").isEmpty());

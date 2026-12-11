@@ -551,6 +551,61 @@ class SubmitTest : public QObject {
         QCOMPARE(entries[0].sent[0], duringPost ? SENT_FAILED : SENT_UNSENT);
     }
 
+    void unrelatedReplyDoesNotCompleteRequest_data() {
+        QTest::addColumn<bool>("duringPost");
+        QTest::newRow("handshake") << false;
+        QTest::newRow("submission") << true;
+    }
+
+    void unrelatedReplyDoesNotCompleteRequest() {
+        QFETCH(bool, duringPost);
+        HttpFixture server;
+        HttpFixture unrelatedServer;
+        QVERIFY(server.isListening());
+        QVERIFY(unrelatedServer.isListening());
+        server.respond = [&](const auto& request) {
+            if (duringPost && request.method == "GET") return HttpFixture::Response{server.handshake()};
+            return HttpFixture::Response{{}, 200, true};
+        };
+        unrelatedServer.respond = [&](const auto&) {
+            return HttpFixture::Response{duringPost ? QByteArray("OK\n") : QByteArray("BADAUTH\n")};
+        };
+
+        auto entries = tracks(1);
+        QMutex mutex;
+        Submit submit(0);
+        QVERIFY(submit.init(context(server, entries, mutex)));
+        QSignalSpy finished(&submit, &Submit::finished);
+        QSignalSpy handshakeFailure(&submit, &Submit::signalHandshakeFailure);
+        submit.do_submit();
+        QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), duringPost ? 2 : 1, 1000);
+        QPointer<QNetworkReply> active;
+        for (auto* manager : submit.findChildren<QNetworkAccessManager*>())
+            for (auto* reply : manager->findChildren<QNetworkReply*>())
+                if (!reply->isFinished()) active = reply;
+        QVERIFY(active);
+
+        QPointer<QNetworkReply> unrelated =
+            active->manager()->get(QNetworkRequest(QUrl(unrelatedServer.url("/other"))));
+        QSignalSpy otherFinished(unrelated.data(), &QNetworkReply::finished);
+        QTRY_COMPARE_WITH_TIMEOUT(otherFinished.size(), 1, 1000);
+        QCOMPARE(unrelatedServer.requests.size(), 1);
+        QCOMPARE(finished.size(), 0);
+        QCOMPARE(handshakeFailure.size(), 0);
+        QVERIFY(!submit.submission_successful());
+        QCOMPARE(entries[0].sent[0], duringPost ? SENT_FAILED : SENT_UNSENT);
+        QVERIFY(unrelated);
+        QCOMPARE(unrelated->error(), QNetworkReply::NoError);
+        unrelated->deleteLater();
+        QVERIFY(active);
+        QVERIFY(!active->isFinished());
+
+        submit.cancel_submission();
+        QCOMPARE(active->error(), QNetworkReply::OperationCanceledError);
+        QCOMPARE(finished.size(), 0);
+        QCOMPARE(handshakeFailure.size(), 0);
+    }
+
     void managersAreOwned() {
         Submit submit(0);
         QCOMPARE(submit.findChildren<QNetworkAccessManager*>().size(), 2);

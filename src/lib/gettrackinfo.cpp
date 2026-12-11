@@ -38,6 +38,8 @@ GetTrackInfo::~GetTrackInfo() {
 }
 
 void GetTrackInfo::get(int requested_index, scrob_entry info, int wait_ms) {
+    if (destroying) return;
+
     // The controller computes the remaining pause needed for the service's
     // five-requests-per-second limit. A timer keeps this pause off the GUI stack.
     if (wait_ms > 0) {
@@ -69,10 +71,8 @@ void GetTrackInfo::get(int requested_index, scrob_entry info, int wait_ms) {
             const int request_index = found->index;
             const int elapsed = qMin<qint64>(found->elapsed.elapsed(), std::numeric_limits<int>::max());
             pending.erase(found);
-            if (!destroying) {
-                emit add_log(LOG_ERROR, tr("API: Track request was destroyed before completion"));
-                emit finished(request_index, false, 0, elapsed);
-            }
+            emit add_log(LOG_ERROR, tr("API: Track request was destroyed before completion"));
+            emit finished(request_index, false, 0, elapsed);
         }
     });
 }

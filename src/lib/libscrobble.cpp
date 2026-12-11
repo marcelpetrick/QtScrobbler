@@ -310,6 +310,8 @@ bool Scrobble::check_age() {
 }
 
 bool Scrobble::submit() {
+    if (!submissions.isEmpty()) return false;
+
     if (!zero_length_tracks.isEmpty()) {
         add_log(LOG_ERROR, tr("Track lengths are still being fetched. Please wait before submitting."));
         emit submission_finished(false);
@@ -561,9 +563,9 @@ void Scrobble::clear_submission_state(bool success) {
     if (0 == submissions.size()) overall_success = false;
 
     // parser will disconnect & delete itself after clearing
-    if (overall_success)
-        parser_clear();
-    else if (parser != nullptr) {
+    if (overall_success) {
+        if (parser) parser_clear();
+    } else if (parser != nullptr) {
         // Import is no longer busy, but retry still needs the original parser's
         // source/device identity to clear only after every site has succeeded.
         delete retry_parser;

@@ -540,6 +540,30 @@ class ScrobbleTest : public QObject {
         QVERIFY(QFile::exists(directory.filePath(".scrobbler.log")));
     }
 
+    void synchronousLengthDuringStartIsNotRequestedAgain() {
+        LocalService service;
+        QVERIFY(service.listen());
+        QNetworkProxy::setApplicationProxy(
+            QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", service.server.serverPort()));
+        Scrobble scrobble;
+        // A direct listener may resolve the only missing length before the
+        // start notification returns. No lookup may then be issued for it.
+        connect(&scrobble, &Scrobble::missing_times_start, &scrobble, [&scrobble](int count) {
+            QCOMPARE(count, 1);
+            QVERIFY(QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 0, true, 215,
+                                              0));
+        });
+        QSignalSpy requested(&scrobble, &Scrobble::missing_times_get);
+        QSignalSpy finished(&scrobble, &Scrobble::missing_times_finished);
+        QTemporaryDir directory;
+        QVERIFY(loadTracks(scrobble, directory.path(), {{"Artist", "Resolved", 0, 1700000000}}));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(requested.count(), 0);
+        QCOMPARE(scrobble.get_track(0).length, 215);
+        QCoreApplication::processEvents();
+        QCOMPARE(service.requests.size(), 0);
+    }
+
     void submissionWaitsForMetadata() {
         LocalService service;
         QVERIFY(service.listen());
@@ -810,6 +834,59 @@ class ScrobbleTest : public QObject {
         QCOMPARE(scrobble.get_num_tracks(), 0);
         QVERIFY(!scrobble.get_parser_busy());
         QVERIFY(!QFile::exists(directory.filePath(".scrobbler.log")));
+    }
+
+    void repeatedSubmitKeepsPendingAttempt() {
+        LocalService service;
+        QVERIFY(service.listen());
+        service.holdHandshake = true;
+        Scrobble scrobble;
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        QVERIFY(loadTracks(scrobble, directory.path(),
+                           {{"Artist", "Pending", 180, static_cast<int>(scrobble.get_gmt()) - 60}}));
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(service.requests.size(), 1, 2000);
+        const QPointer<Submit> original = scrobble.submissions.value(CONFIG_LASTFM);
+        QVERIFY(original);
+        QVERIFY(!scrobble.submit());
+        QCOMPARE(scrobble.submissions.value(CONFIG_LASTFM), original.data());
+        QCOMPARE(finished.count(), 0);
+
+        scrobble.cancel_submission();
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(finished.first()[0].toBool(), false);
+        QCOMPARE(service.requests.size(), 1);
+        QCOMPARE(scrobble.get_track(0).title, "Pending");
+        QVERIFY(QFile::exists(directory.filePath(".scrobbler.log")));
+    }
+
+    void submittingBufferedTracksDoesNotClearTheSourceAgain() {
+        LocalService service;
+        QVERIFY(service.listen());
+        Scrobble scrobble;
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        QVERIFY(loadTracks(scrobble, directory.path(),
+                           {{"Artist", "Buffered", 180, static_cast<int>(scrobble.get_gmt()) - 60}}));
+        QSignalSpy cleared(&scrobble, &Scrobble::parsing_cleared);
+        scrobble.parser_clear();
+        QCOMPARE(cleared.count(), 1);
+        QCOMPARE(cleared.first()[0].toBool(), true);
+        QVERIFY(!QFile::exists(directory.filePath(".scrobbler.log")));
+        QCOMPARE(scrobble.get_num_tracks(), 1);
+
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(finished.first()[0].toBool(), true);
+        QCOMPARE(service.requests.size(), 2);
+        QVERIFY(service.requests.last().contains("t[0]=Buffered"));
+        QCOMPARE(cleared.count(), 1);
+        QCOMPARE(scrobble.get_num_tracks(), 0);
+        QVERIFY(scrobble.get_error_str().isEmpty());
     }
 
     void retryAfterFailureClearsSource_data() {

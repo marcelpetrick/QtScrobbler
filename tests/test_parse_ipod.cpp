@@ -617,6 +617,68 @@ class ParseIpodTest : public QObject {
         QCOMPARE(completed.first().at(1).toString(), message);
     }
 
+    void oversizedPlayCountsDoesNotImportOrClear() {
+        QTemporaryDir directory;
+        QVERIFY(writeFixture(directory.path(), database(payload({track()})), playCounts({1})));
+        const auto countsPath = directory.filePath("iPod_Control/iTunes/Play Counts");
+        QFile countsFile(countsPath);
+        QVERIFY(countsFile.open(QIODevice::ReadWrite));
+        QVERIFY(countsFile.resize(256 * 1024 * 1024 + 1));
+        countsFile.close();
+
+        Parse_Ipod parser;
+        QSignalSpy opened(&parser, &Parse::open_finished);
+        QSignalSpy cleared(&parser, &Parse::clear_finished);
+        int emitted = 0;
+        connect(&parser, &Parse::entry, this, [&](const scrob_entry&) { ++emitted; });
+        parser.open(directory.path(), 0);
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(opened.first().at(0).toBool(), false);
+        QCOMPARE(opened.first().at(1).toString(), "Parsing failed - Play Counts file exceeds 256 MiB");
+        QCOMPARE(emitted, 0);
+        parser.clear();
+        QCOMPARE(cleared.size(), 1);
+        QCOMPARE(cleared.first().at(0).toBool(), false);
+        QCOMPARE(QFileInfo(countsPath).size(), qint64(256 * 1024 * 1024 + 1));
+    }
+
+#ifdef Q_OS_LINUX
+    void playCountsMustMatchItsReportedSize_data() {
+        QTest::addColumn<QString>("source");
+        QTest::addColumn<bool>("readError");
+        QTest::newRow("data-beyond-reported-size") << "/proc/self/status" << false;
+        // Reading a single byte at offset zero in our own process produces EIO.
+        QTest::newRow("read-error") << "/proc/self/mem" << true;
+    }
+
+    void playCountsMustMatchItsReportedSize() {
+        QFETCH(QString, source);
+        QFETCH(bool, readError);
+        QFile probe(source);
+        QVERIFY(probe.open(QIODevice::ReadOnly));
+        QCOMPARE(probe.size(), qint64(0));
+        QCOMPARE(probe.read(1).size(), readError ? 0 : 1);
+        QCOMPARE(probe.error(), readError ? QFileDevice::ReadError : QFileDevice::NoError);
+        probe.close();
+
+        QTemporaryDir directory;
+        QVERIFY(writeFixture(directory.path(), database(payload({track()})), playCounts({1})));
+        const auto countsPath = directory.filePath("iPod_Control/iTunes/Play Counts");
+        QVERIFY(QFile::remove(countsPath));
+        QVERIFY(QFile::link(source, countsPath));
+        Parse_Ipod parser;
+        QSignalSpy opened(&parser, &Parse::open_finished);
+        int emitted = 0;
+        connect(&parser, &Parse::entry, this, [&](const scrob_entry&) { ++emitted; });
+        parser.open(directory.path(), 0);
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(opened.first().at(0).toBool(), false);
+        QCOMPARE(opened.first().at(1).toString(), "Parsing failed - unable to read Play Counts at " + countsPath);
+        QCOMPARE(emitted, 0);
+        QVERIFY(QFileInfo(countsPath).isSymLink());
+    }
+#endif
+
     void exactMaximumPlayCount() {
         QTemporaryDir directory;
         QVERIFY(writeFixture(directory.path(), database(payload({track()})), playCounts({1000000})));

@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QSqlQuery>
 #include <QTemporaryDir>
@@ -286,6 +287,34 @@ class DBCacheTest : public QObject {
         for (const auto& log : logs) found = found || log.at(1).toString().startsWith(error);
         QVERIFY(found);
         QCOMPARE(logs.last().at(1).toString(), "DB: failed to create a new DB");
+    }
+
+    void failedCreationRollsBackNewSchemaBeforeRetry() {
+        QTemporaryDir directory;
+        const QString filename = directory.filePath("qtscrob.db");
+        QVERIFY(seedDatabase(filename, {"CREATE TABLE track_length (other TEXT)",
+                                        "INSERT INTO track_length VALUES ('pre-existing data')"}));
+
+        DBCache cache(directory.path(), [] { return qint64(42); });
+        QVERIFY(!cache.init());
+
+        const QString observerName = "inspect_" + QUuid::createUuid().toString();
+        const auto removeObserver = qScopeGuard([&] { QSqlDatabase::removeDatabase(observerName); });
+        auto observer = QSqlDatabase::addDatabase("QSQLITE", observerName);
+        observer.setDatabaseName(filename);
+        QVERIFY(observer.open());
+        QVERIFY(!observer.tables().contains("schema"));
+        QSqlQuery query(observer);
+        QVERIFY(query.exec("SELECT other FROM track_length"));
+        QVERIFY(query.next());
+        QCOMPARE(query.value(0).toString(), "pre-existing data");
+        QVERIFY(!query.next());
+        query.finish();
+
+        QVERIFY(query.exec("DROP TABLE track_length"));
+        QVERIFY(cache.init());
+        cache.set_track_length("Recovered Artist", "Recovered Track", 230);
+        QCOMPARE(cache.get_track_length("Recovered Artist", "Recovered Track"), 230);
     }
 };
 

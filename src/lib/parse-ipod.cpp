@@ -21,12 +21,34 @@
 
 #include <zlib.h>
 
+#include <expected>
 #include <limits>
 
 namespace {
 // Bound untrusted file reads and decompression independently. The decoded body
 // cap excludes the database header and accommodates large legacy music libraries.
 constexpr qsizetype MaximumDatabaseBytes = 256 * 1024 * 1024;
+
+struct SnapshotErrors {
+    QString open;
+    QString oversized;
+    QString unreadable;
+};
+
+std::expected<QByteArray, QString> readSnapshot(const QString& path, const SnapshotErrors& errors) {
+    QFile file(path);
+    if (!file.open(QFile::ReadOnly)) return std::unexpected(errors.open.arg(path));
+
+    const auto expectedSize = file.size();
+    if (expectedSize > MaximumDatabaseBytes) return std::unexpected(errors.oversized);
+
+    // Check an extra byte so the read stays bounded and detects a file that grows
+    // after the size check. A short read or I/O error cannot yield a valid snapshot.
+    auto data = file.read(expectedSize + 1);
+    if (file.error() != QFileDevice::NoError || data.size() != expectedSize)
+        return std::unexpected(errors.unreadable.arg(path));
+    return data;
+}
 }  // namespace
 
 Parse_Ipod::Parse_Ipod() : entries(0), playcounts(0), tracks(0), playcounts_file(QString()) { compressed = false; }
@@ -47,23 +69,18 @@ void Parse_Ipod::open(QString folder_path, int tz) {
     else
         db_filename += "/iPod_Control/iTunes/iTunesDB";
 
-    QFile input_file(db_filename);
-
-    if (!input_file.open(QIODevice::ReadOnly)) {
-        emit open_finished(false, tr("Parsing failed - unable to open iTunesDB at %1").arg(db_filename));
+    auto data = readSnapshot(db_filename, {tr("Parsing failed - unable to open iTunesDB at %1"),
+                                           tr("Parsing failed - iTunesDB file exceeds 256 MiB"),
+                                           tr("Parsing failed - unable to read iTunesDB at %1")});
+    if (!data) {
+        emit open_finished(false, data.error());
         return;
     }
-    if (input_file.size() > MaximumDatabaseBytes) {
-        emit open_finished(false, tr("Parsing failed - iTunesDB file exceeds 256 MiB"));
-        return;
-    }
-    QByteArray data = input_file.readAll();
-    input_file.close();
 
     if (compressed)
-        open_compressed(folder_path, tz, data);
+        open_compressed(folder_path, tz, *data);
     else
-        open_plain(folder_path, tz, data);
+        open_plain(folder_path, tz, *data);
 }
 
 void Parse_Ipod::open_compressed(QString folder_path, int tz, QByteArray& data) {
@@ -152,10 +169,6 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
     const auto invalid_block = [this]() {
         emit open_finished(false, tr("Parsing failed - invalid or truncated iTunesDB block"));
     };
-    const auto skip = [&stream](qint64 count) {
-        return stream.status() == QDataStream::Ok && count >= 0 && count <= stream.device()->bytesAvailable() &&
-               stream.skipRawData(count) == count;
-    };
     const auto block_fits = [&stream](quint32 length, quint32 consumed) {
         return stream.status() == QDataStream::Ok && length >= consumed &&
                quint64(length - consumed) <= quint64(stream.device()->bytesAvailable());
@@ -164,7 +177,6 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
     // This stream reads an immutable QByteArray through QBuffer. After
     // block_fits validates status and the complete remaining block size, advancing
     // within that block cannot encounter file I/O errors or run past the buffer.
-    // Keep the checked skip helper for unvalidated prefixes and Play Counts I/O.
     const auto advance_block = [&stream](quint32 count) { stream.skipRawData(count); };
 
     bool finished = false;
@@ -186,10 +198,11 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
                 advance_block(blocklen - 8);  // mhla header was bounded above.
                 break;
             case 0x6169686d:  // mhia: artist record with total block length
-                if (!skip(4)) {
+                if (stream.device()->bytesAvailable() < 4) {
                     invalid_block();
                     return;
                 }
+                advance_block(4);
                 stream >> blocklen;
                 if (!block_fits(blocklen, 12)) {
                     invalid_block();
@@ -238,10 +251,11 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
             }
             case 0x646f686d:  // mhod: metadata
             {
-                if (!skip(4)) {
+                if (stream.device()->bytesAvailable() < 4) {
                     invalid_block();
                     return;
                 }
+                advance_block(4);
                 quint32 type = 0;
                 stream >> blocklen >> type;
                 if (!block_fits(blocklen, 16)) {
@@ -304,19 +318,21 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
     }
 
     playcounts_file = folder_path + "/iPod_Control/iTunes/Play Counts";
-    QFile input_file(playcounts_file);
-    if (!input_file.open(QFile::ReadOnly)) {
-        emit open_finished(false, tr("Parsing failed - unable to open Play Counts at %1").arg(playcounts_file));
+    const auto countData = readSnapshot(playcounts_file, {tr("Parsing failed - unable to open Play Counts at %1"),
+                                                          tr("Parsing failed - Play Counts file exceeds 256 MiB"),
+                                                          tr("Parsing failed - unable to read Play Counts at %1")});
+    if (!countData) {
+        emit open_finished(false, countData.error());
         return;
     }
-    stream.setDevice(&input_file);
-    stream.resetStatus();
-    stream.setByteOrder(QDataStream::LittleEndian);
+    const auto countFileSize = quint64(countData->size());
+    QDataStream countStream(*countData);
+    countStream.setByteOrder(QDataStream::LittleEndian);
     quint32 type = 0;
     quint32 headerlen = 0;
     quint32 entrylen = 0;
     qint32 songs = 0;
-    stream >> type;
+    countStream >> type;
     const auto invalid_counts = [this]() {
         emit open_finished(false, tr("Parsing failed - invalid Play Counts file %1").arg(playcounts_file));
     };
@@ -324,13 +340,14 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
         invalid_counts();
         return;
     }
-    stream >> headerlen >> entrylen >> songs;
-    if (stream.status() != QDataStream::Ok || headerlen < 16 || headerlen > quint64(input_file.size()) ||
-        entrylen < 12 || songs < 0 || quint64(songs) * entrylen > quint64(input_file.size()) - headerlen ||
-        !skip(headerlen - 16)) {
+    countStream >> headerlen >> entrylen >> songs;
+    if (countStream.status() != QDataStream::Ok || headerlen < 16 || headerlen > countFileSize || entrylen < 12 ||
+        songs < 0 || quint64(songs) * entrylen > countFileSize - headerlen) {
         invalid_counts();
         return;
     }
+    // Header and record extents have been checked against immutable data.
+    countStream.skipRawData(headerlen - 16);
     if (songs == 0) {
         emit open_finished(false, tr("No tracks have been played - possible Apple bug"));
         return;
@@ -348,11 +365,8 @@ void Parse_Ipod::parse_db(QString folder_path, int tz, QByteArray& data) {
         quint32 playcount = 0;
         quint32 dateplayed = 0;
         quint32 bookmark = 0;
-        stream >> playcount >> dateplayed >> bookmark;
-        if (!skip(entrylen - 12)) {
-            invalid_counts();
-            return;
-        }
+        countStream >> playcount >> dateplayed >> bookmark;
+        countStream.skipRawData(entrylen - 12);
         auto& item = iTunesTable[x];
         if (playcount == 0 || item.artist.isEmpty() || item.title.isEmpty()) playcount = 0;
         entries += playcount;
