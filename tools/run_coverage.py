@@ -6,7 +6,7 @@ Usage: source the installed native LLVM toolchain's env.sh, set
 QTSCROBBLER_QT_PREFIX to the Qt 6.12 SDK, then run:
   python3 tools/run_coverage.py --build-dir BUILD --report-dir NEW_REPORT_DIR
 
-The default gate requires 99 percent line and 95 percent branch coverage from integer counts. Use
+The default gate requires 99 percent line and 99 percent branch coverage from integer counts. Use
 --baseline to record incomplete coverage explicitly without claiming that gate passed.
 LLVM branch regions measure explicit source conditions; implicit C++ exception edges
 are not branch regions. No production-file or logging exclusions are applied. Generated
@@ -70,7 +70,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--report-dir", type=Path, required=True)
     parser.add_argument("--minimum", type=Decimal, help="override both defaults for a diagnostic run")
     parser.add_argument("--line-minimum", type=Decimal, help="minimum line coverage (default: 99)")
-    parser.add_argument("--branch-minimum", type=Decimal, help="minimum branch coverage (default: 95)")
+    parser.add_argument("--branch-minimum", type=Decimal, help="minimum branch coverage (default: 99)")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--baseline", action="store_true")
     args = parser.parse_args()
@@ -81,7 +81,7 @@ def parse_args() -> argparse.Namespace:
     if args.line_minimum is None:
         args.line_minimum = Decimal("99")
     if args.branch_minimum is None:
-        args.branch_minimum = Decimal("95")
+        args.branch_minimum = Decimal("99")
     return args
 
 

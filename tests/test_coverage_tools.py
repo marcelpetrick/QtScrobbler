@@ -46,11 +46,11 @@ class CoverageToolsTest(unittest.TestCase):
     def test_default_line_and_branch_targets_have_independent_boundaries(self):
         with patch.object(sys, 'argv', ['coverage', '--build-dir', 'build', '--report-dir', 'reports']):
             args = COVERAGE.parse_args()
-        self.assertEqual((args.line_minimum, args.branch_minimum), (Decimal('99'), Decimal('95')))
+        self.assertEqual((args.line_minimum, args.branch_minimum), (Decimal('99'), Decimal('99')))
         self.assertTrue(COVERAGE.passes(99000, 100000, args.line_minimum))
         self.assertFalse(COVERAGE.passes(98999, 100000, args.line_minimum))
-        self.assertTrue(COVERAGE.passes(95000, 100000, args.branch_minimum))
-        self.assertFalse(COVERAGE.passes(94999, 100000, args.branch_minimum))
+        self.assertTrue(COVERAGE.passes(99000, 100000, args.branch_minimum))
+        self.assertFalse(COVERAGE.passes(98999, 100000, args.branch_minimum))
 
     def test_legacy_minimum_overrides_both_thresholds(self):
         argv = ['coverage', '--build-dir', 'build', '--report-dir', 'reports', '--minimum', '0']
@@ -62,7 +62,7 @@ class CoverageToolsTest(unittest.TestCase):
         argv = ['coverage', '--build-dir', 'build', '--report-dir', 'reports', '--line-minimum', '98.5']
         with patch.object(sys, 'argv', argv):
             args = COVERAGE.parse_args()
-        self.assertEqual((args.line_minimum, args.branch_minimum), (Decimal('98.5'), Decimal('95')))
+        self.assertEqual((args.line_minimum, args.branch_minimum), (Decimal('98.5'), Decimal('99')))
 
     def test_llvm_diagnostics_preserved(self):
         output = 'warning: 2 functions have mismatched data\n{"data": []}'

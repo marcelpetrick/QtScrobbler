@@ -3,7 +3,7 @@
 ## Current initiative
 
 Read `documents/plan.md` before changing this repository. The authorized initiative is Qt 6.12,
-dependency review, working CLI/GUI behavior, at least 99% line and 95% branch coverage, and
+dependency review, working CLI/GUI behavior, at least 99% line and 99% branch coverage, and
 native mutation testing. The percentages are targets until reports demonstrate them.
 
 The initial commit contains the plan and this file only. Then execute the plan in atomic
@@ -42,7 +42,7 @@ Provision the pinned SDK, Python tools, native LLVM/Mull environment and zlib pr
 `documents/DEPENDENCIES.md`; install the qualified private native call-removal correction, source its generated
 `env.sh`, and set
 `QTSCROBBLER_QT_PREFIX` and `ZLIB_ROOT` explicitly. Formatting, static/docs checks,
-ASan/UBSan, separate 99% line and 95% branch coverage, the native mutation ratchet
+ASan/UBSan, separate 99% line and 99% branch coverage, the native mutation ratchet
 (`MUTATION_MINIMUM`, currently 80%, owner floor 65%, goal 80%) and extracted-package qualification are
 mandatory in this command. Raise the ratchet when tests kill more mutants; never lower
 it without the owner's decision. Missing tools/reports and failed stages fail.
@@ -113,8 +113,10 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   with a corrected workflow, cancel that run before it publishes and dispatch
   `gh workflow run release.yml --ref main -f tag=vX.Y.Z`. Never push while a
   qualifying main CI run is active.
-- On the development host, all provisioned tools live on disk under
-  `~/.cache/qs-tools` (they were lost from `/tmp` on reboot before 2026-11-24):
+- The usual development toolchain prefix is `~/.cache/qs-tools`. It was absent
+  at the start of the December 11 maintenance cycle. Check the newest plan
+  entry for the isolated replacement environment before qualifying a snapshot.
+  The usual prefix layout is:
   Qt `qt/6.12.1/gcc_64`, CMake 4.5.1 `cmake`, zlib `zlib`, LLVM/Mull `native-tools-0.39.1`,
   call-removal correction `mull-callfix-0.39.1` (0.38.0: `native-tools`, `mull-callfix`), `clazy`, `cppcheck`, `aux-tools`, Python
   `quality-tools`, and the Windows kit `qt-win`. `~/.cache/qs-tools/provision.sh`
@@ -182,7 +184,7 @@ SDK requires its ICU archive. The system Qt 6.11 installation is below the new m
 - Add real README badges, setup/testing/quality/usage documentation and a screenshot captured
   from the running Qt UI. Never use a mockup as product evidence.
 - Run `reviewBranch`, fix verified findings, then run `githubAbout` before completion.
-- Completion requires the whole vision, 99% line and 95% branch coverage, mutation evidence,
+- Completion requires the whole vision, 99% line and 99% branch coverage, mutation evidence,
   complete native pipeline, actual green Actions, pushed work and a clean working tree.
 - If there is a genuine external blocker, document precise evidence and continue independent
   tasks; do not claim that an unavailable check passed or quietly drop a requirement.

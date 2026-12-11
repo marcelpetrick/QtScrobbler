@@ -120,7 +120,7 @@ The release workflow builds and packages the tagged source:
    checksum for the Linux publishing job.
 2. The Linux job requires the tag to match `CLIENT_VERSION` in `src/lib/common.h`
    and a **successful CI run on that exact commit on main**. CI runs static analysis,
-   sanitizers, the 99% line and 95% branch coverage gates, and the native mutation
+   sanitizers, the 99% line and 99% branch coverage gates, and the native mutation
    ratchet. The release workflow reuses that evidence.
 3. Build and run the Linux test suite with `./localPipeline.sh --quick` (GCC, pinned
    Qt, CMake and zlib, and network-isolated CTest).

@@ -32,9 +32,13 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       build, CTest, format, static, docs, sanitizers, coverage and the mutation
       semantic preflight before this commit. Its mutation and package stages
       were still running; the snapshot is not pushed until the gate exits 0.
-- [ ] Exercise the uncovered production branches and enforce **99% branch**
+- [x] Exercise the uncovered production branches and enforce **99% branch**
       alongside **99% line** and **80% mutation** coverage. With the starting
-      denominator, the branch target requires at least 26 additional outcomes.
+      denominator, the branch target required at least 26 additional outcomes.
+      `tools/run_coverage.py` now defaults to 99% for both metrics, so the
+      local gate and every CI push enforce it. The working tree measured
+      **1056/1066 branches (99.06%)**; see "December 11 branch coverage".
+      The 8/8 coverage tool tests check both 99% boundaries.
 - [ ] Run the complete local gate and exact main CI, publish a verified public
       release, and clean the new run-owned artifacts. The previous private
       `~/.cache/qs-tools` prefix was absent. The isolated provisioning and

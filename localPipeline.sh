@@ -30,7 +30,7 @@ BASELINE=false
 FORCE_FULL=false
 # The 80% goal (owner decision 2026-11-26, was 95%) is reached: tests proven
 # against their mutants raised the score from 77.93% (0.15.3) past 80%, so
-# the ratchet now enforces the goal. Coverage requires 99% lines and 95% branches.
+# the ratchet now enforces the goal. Coverage requires 99% lines and 99% branches.
 MUTATION_MINIMUM=80
 
 # Detail strings
@@ -96,7 +96,7 @@ Stages:
   9.  Launch app          — start qtscrob once (suppress with --noRun)
   10. Format/static/docs   — native analyzers, fatal Doxygen and documentation checks
   11. Sanitizers           — isolated ASan/UBSan build and complete CTest suite
-  12. Coverage             — isolated LLVM build, separate 99% line and 95% branch gates
+  12. Coverage             — isolated LLVM build, separate 99% line and 99% branch gates
   13. Mutation toolchain   — native Qt signal-removal semantic proof (fail-closed)
   14. Mutation             — isolated native Mull campaign, assertion-killed ratchet gate
                             (MUTATION_MINIMUM; goal 80%)
