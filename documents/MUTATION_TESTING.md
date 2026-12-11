@@ -34,8 +34,11 @@ The fixed LLVM package revision is
 [apt.llvm.org's noble LLVM 20 repository](https://apt.llvm.org/noble/).
 It includes Clang, the LLVM shared library, Clang common/runtime packages, linker tools,
 `llvm-cov-20`, and `llvm-profdata-20`. Supporting libedit2, security-updated libxml2 `2.9.14+dfsg-1.3ubuntu3.10`,
-and ICU 74 `74.2-1ubuntu3.2` ([Ubuntu security update](https://ubuntu.com/security/notices/USN-9210-1)) come from
+and ICU 74 `74.2-1ubuntu3.3` ([Ubuntu security update](https://ubuntu.com/security/notices/USN-9584-1)) come from
 [Ubuntu noble's official archive](https://archive.ubuntu.com/ubuntu/).
+The ICU installer can fetch the same checksum-pinned package from
+[Ubuntu Snapshot](https://snapshot.ubuntu.com/ubuntu/20261208T000000Z/) if the
+archive removes this version.
 The Mull engine and LLVM 20 plugin come from the
 [Mull 0.39.1 release](https://github.com/mull-project/mull/releases/tag/0.39.1).
 Checksums are literal reviewed inputs in `tools/install_mutation_toolchain.py`.

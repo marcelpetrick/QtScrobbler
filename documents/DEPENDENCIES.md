@@ -13,7 +13,7 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | libmtp | Unversioned pkg-config | 1.1.23 locally | [Upstream releases](https://github.com/libmtp/libmtp/releases); current upstream stable; CI distro package resolution still needs a reproducible pin |
 | Compiler | OS-selected | GCC 16.2.1 locally | Exact CI compiler/environment lock pending |
 | pkg-config implementation | Host pkgconf 3.0.7 | Private pkgconf 3.0.11 | Checksum-pinned installer and 429 upstream checks; final project qualification pending |
-| Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.2 | [Private interpreter qualification](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
+| Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.3 | [Private interpreter recipe and evidence](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
 | Coverage frontend | Absent | gcovr 8.9 in the quality lock | [PyPI](https://pypi.org/project/gcovr/8.9/); the line and branch gate uses LLVM coverage |
 | Mutation engine | Absent | Mull 0.39.1 qualified with LLVM 20.1.8 (upgraded from 0.38.0 on 2026-11-27, owner-approved) | [Upstream release](https://github.com/mull-project/mull/releases/tag/0.39.1); latest stable; published selected release provides the LLVM 20 ABI, while the local system Clang is 23.1.1. 0.39 pins the same libirm commit `dfaf966` as 0.38.0, so the call-removal correction builds unchanged and is requalified by the Qt semantic preflight against the 0.39.1 plugin. 0.39 also mutates templates and default member initializers; result caching is disabled with `--no-cache` |
 | Clazy standalone | Ubuntu Clazy 1.11 / LLVM 15 | CI builds 1.17.1 against LLVM 20.1.8 | [Upstream source tag](https://invent.kde.org/sdk/clazy/-/tags/v1.17.1); checksum-pinned source and development archives support C++23 analysis |
@@ -179,7 +179,7 @@ install these runner packages. Their exact observed runner/package versions and
 namespace capability remain part of final environment evidence, not the Python
 lock. A private minimal session bus avoids activating the user's desktop services.
 
-The refreshed interpreter selection is Python **3.15.2**, with official
+The selected interpreter is Python **3.15.3**, with official
 setup-python **v7.1.0** pinned to
 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` in both workflows. See the
 [private Python recipe and qualification](PYTHON_TOOLCHAIN.md). Install exact

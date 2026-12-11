@@ -11,6 +11,35 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## December 11 maintenance cycle
+
+- [x] Confirm `main` is the development branch and the tag-based release source.
+      `git fetch origin main --tags` and `git merge --ff-only origin/main`
+      confirmed local and remote `6994da3` matched. The starting checkout was clean.
+- [x] Verify the starting public release and CI. `v0.15.20` points to
+      `42c7b20`, with all six expected assets and successful Release run
+      `48049732454`. Main CI `48052032268` passed: **2727/2754 lines**,
+      **1041/1077 branches**, and **1398/1735** assertion-killed mutants.
+      GitHub reported zero open Dependabot and CodeQL alerts at the start.
+- [ ] Complete the upstream dependency review, independently qualify any pin
+      changes, and validate repository documentation, Mermaid rendering and badges.
+      The `updateDependencies` review checked all 37 Python pins, six Action
+      SHAs and native release sources. Prepare CPython 3.15.3, pip 26.3.1,
+      idna 3.22, texttable 1.7.5 and Ubuntu ICU 74.2-1ubuntu3.3. The snapshot
+      installer contracts passed 8/8 and release workflow contracts passed 6/6.
+      The complete gate `./localPipeline.sh --noRun --noOpen` on this exact
+      snapshot (`~/.cache/qs-maint-dec11.usLnKT/dependencies`) passed configure,
+      build, CTest, format, static, docs, sanitizers, coverage and the mutation
+      semantic preflight before this commit. Its mutation and package stages
+      were still running; the snapshot is not pushed until the gate exits 0.
+- [ ] Exercise the uncovered production branches and enforce **99% branch**
+      alongside **99% line** and **80% mutation** coverage. With the starting
+      denominator, the branch target requires at least 26 additional outcomes.
+- [ ] Run the complete local gate and exact main CI, publish a verified public
+      release, and clean the new run-owned artifacts. The previous private
+      `~/.cache/qs-tools` prefix was absent. The isolated provisioning and
+      entry inventory are in `~/.cache/qs-maint-dec11.usLnKT`.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy

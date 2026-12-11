@@ -1,7 +1,7 @@
-# Private Python 3.15.2 toolchain
+# Private Python 3.15.3 toolchain
 
-The selected tooling interpreter is CPython **3.15.2**, the newest stable release
-verified on 2026-11-17. This interpreter runs provisioning and quality scripts;
+The selected tooling interpreter is CPython **3.15.3**, the newest stable release
+as of 2026-12-11. This interpreter runs provisioning and quality scripts;
 it is not an application runtime dependency. Do not replace the operating system's
 Python. GitHub Actions selects the same exact interpreter with the immutable
 `actions/setup-python` v7.1.0 commit
@@ -10,14 +10,15 @@ virtual environment installed from the bootstrap and quality locks.
 
 Sources:
 
-- [Official Python release](https://www.python.org/downloads/release/python-3152/)
-- [Official source archive](https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz)
-- [Official Sigstore bundle](https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz.sigstore)
+- [Official Python release](https://www.python.org/downloads/release/python-3153/)
+- [Official source archive](https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz)
+- [Official Sigstore bundle](https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz.sigstore)
+- [Actions runner archives](https://github.com/actions/python-versions/releases/tag/3.15.3-48195386273)
 - [setup-python release](https://github.com/actions/setup-python/releases/tag/v7.1.0)
 - [setup-python exact tag reference](https://api.github.com/repos/actions/setup-python/git/ref/tags/v7.1.0)
 
 The source archive SHA-256 is
-`8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de`.
+`56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8`.
 The downloaded bytes matched the official Sigstore bundle's SHA2_256 subject
 digest. This digest comparison is not a claim of full Sigstore signature or
 certificate verification.
@@ -42,7 +43,7 @@ The following example uses only a private installation. Run it from the reposito
 root, with a new absolute directory substituted for `python_work`.
 
 ```sh
-python_work=/absolute/private/path/qtscrobbler-python-3.15.2
+python_work=/absolute/private/path/qtscrobbler-python-3.15.3
 mkdir -p "$python_work"
 export python_work
 python3 - <<'PY'
@@ -53,11 +54,11 @@ import tarfile
 import urllib.request
 
 work = Path(os.environ['python_work'])
-archive = work / 'Python-3.15.2.tar.xz'
-url = 'https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz'
+archive = work / 'Python-3.15.3.tar.xz'
+url = 'https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz'
 with urllib.request.urlopen(url, timeout=60) as response:
     archive.write_bytes(response.read())
-expected = '8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de'
+expected = '56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8'
 if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
     raise SystemExit('Python source checksum mismatch')
 with tarfile.open(archive) as source:
@@ -66,7 +67,7 @@ PY
 mkdir "$python_work/build"
 (
   cd "$python_work/build"
-  ../Python-3.15.2/configure --prefix="$python_work/install" --with-ensurepip=install
+  ../Python-3.15.3/configure --prefix="$python_work/install" --with-ensurepip=install
   make -j4
   ./python -m test -j4 test_ssl test_hashlib test_sqlite3 test_tarfile test_subprocess test_venv
   make -j4 install
@@ -85,10 +86,10 @@ to the new interpreter; no system executable or package is overwritten.
 ## Exact bootstrap and package compatibility
 
 [requirements-bootstrap.txt](../requirements-bootstrap.txt) pins the environment
-bootstrap to `pip==26.3`, `setuptools==84.2.1`, `wheel==0.48.0`, and
+bootstrap to `pip==26.3.1`, `setuptools==84.2.1`, `wheel==0.48.0`,
 `packaging==26.4`, `setuptools-scm==10.3.4`, and `vcs-versioning==2.6.0`.
 All six matched their current stable PyPI `info.version` on
-2026-11-17. Install this file before the separate
+2026-12-11. Install this file before the separate
 [quality resolution](../requirements-quality.txt). Bootstrap/build tooling is
 listed explicitly rather than implied by the interpreter's bundled pip version.
 The SCM helpers are required by the three source-wheel builds.
@@ -114,13 +115,18 @@ Host libraries used by this prototype remain separately inventoried; for example
 its Python SSL module uses OpenSSL 3.6.5 and its SQLite module uses SQLite 3.53.4.
 This Python update does not claim those libraries were upgraded or bundled.
 
-## December dependency refresh
+## December dependency refreshes
 
-The December 2026 candidate retains Python 3.15.2 and all six bootstrap pins.
-The updated quality lock contains gcovr 8.9, idna 3.21, lxml 6.2.1, pyppmd 1.3.3,
+The December 8 release used Python 3.15.2 and the November bootstrap pins.
+Its quality lock contains gcovr 8.9, idna 3.21, lxml 6.2.1, pyppmd 1.3.3,
 soupsieve 4.1.4, texttable 1.7.4, and clang-tidy 23.1.6. A private environment
 installed both locks with the workflow commands, passed `pip check`, and
 verified XML imports, the 7-Zip round trip, and the analyzer launch.
+
+The December 11 refresh selects Python 3.15.3 and advances pip to 26.3.1,
+idna to 3.22, and texttable to 1.7.5. The three PyPI upgrades provide
+platform-independent wheels. See the [execution plan](plan.md) for the
+interpreter and lockfile qualification results.
 
 ## Retained prototype evidence
 

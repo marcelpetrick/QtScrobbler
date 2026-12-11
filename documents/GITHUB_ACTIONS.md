@@ -16,7 +16,7 @@ on pull requests to `main` or `master`, and on manual dispatch.
 The Ubuntu 24.04 runner installs the required system libraries, checksum-verified
 CMake/CTest 4.5.1, and the Qt 6.12.1 Linux SDK with qtbase, qtdeclarative, qttools, qttranslations
 and ICU archives. The Linux jobs in CI and Release install the exact bootstrap
-and quality locks into an isolated Python 3.15.2 environment before invoking aqt.
+and quality locks into an isolated Python 3.15.3 environment before invoking aqt.
 The shared Qt installer checks all five SDK archives against committed SHA-256 hashes.
 GitHub Actions are referenced by immutable commit SHAs.
 

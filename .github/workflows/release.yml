@@ -61,10 +61,10 @@ jobs:
           path: .release-workflow
           persist-credentials: false
 
-      - name: Install Python 3.15.2
+      - name: Install Python 3.15.3
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
           architecture: x64
           check-latest: false
 
@@ -186,10 +186,10 @@ jobs:
             echo "archive=qtscrobbler-${VER}-linux-x86_64"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Install Python 3.15.2
+      - name: Install Python 3.15.3
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.15.2'
+          python-version: '3.15.3'
           architecture: x64
           check-latest: false
 
