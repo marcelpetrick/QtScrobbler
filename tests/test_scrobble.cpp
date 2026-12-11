@@ -550,8 +550,8 @@ class ScrobbleTest : public QObject {
         // start notification returns. No lookup may then be issued for it.
         connect(&scrobble, &Scrobble::missing_times_start, &scrobble, [&scrobble](int count) {
             QCOMPARE(count, 1);
-            QVERIFY(QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 0, true, 215,
-                                              0));
+            QVERIFY(
+                QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 0, true, 215, 0));
         });
         QSignalSpy requested(&scrobble, &Scrobble::missing_times_get);
         QSignalSpy finished(&scrobble, &Scrobble::missing_times_finished);

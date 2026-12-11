@@ -73,6 +73,18 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   output and the refused failing mutation summary. The live badge values are
   verified after the first main CI run with this workflow.
 
+### December 11 complete gate
+
+- The complete `./localPipeline.sh --noRun --noOpen` gate on `bea2e77`
+  (0.15.25, `~/.cache/qs-maint-dec11.usLnKT/final`) passed every stage except
+  Format. Coverage passed both 99% gates. Mutation assertion-killed
+  **1403/1733 (80.958%)**, up from 1398/1735. Sanitizers, static, docs and
+  package passed. The new reentrancy test had one line that the pinned
+  clang-format 23.1.5 wraps differently. The format fix is the only change in
+  the next snapshot, which gets its own complete gate before release. The
+  superseded dependency-only gate was stopped during mutation; all of its
+  earlier stages had passed.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy
