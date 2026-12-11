@@ -97,6 +97,25 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   tests keep failing when the locale is missing, because skipping them would
   hide the translation check.
 
+### December 11 release attempt
+
+- Main CI [48799760357](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48799760357)
+  passed on `cb23cf3` (0.15.27): Linux complete gate, Windows package and the
+  badge job. It measured **2735/2749 lines (99.49%)**, **1056/1066 branches
+  (99.06%)** and **1406/1733 assertion-killed mutants (81.13%)**. The badge
+  check runs report 99.49%, 99.06% and 81.13%.
+- The local complete gate on `cb23cf3` passed every stage through Coverage.
+  During its mutation stage an external cleanup deleted the
+  `~/.cache/qs-maint-dec11.usLnKT` toolchain and build directories, so
+  Mutation and Package failed for missing files, not for test results. Local
+  mutation and package evidence is from `bea2e77` (1403/1733, package PASS),
+  which differs only by a test reformat, the CI locale step and docs.
+- Release run [48815630895](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48815630895)
+  for tag `v0.15.27` built and tested both platforms but stopped at the release
+  notes: `documents/CHANGELOG` had no 0.15.27 entry. Nothing was published.
+  The tag is left in place, unpublished. 0.15.28 adds the changelog entry.
+  Before tagging, check that the tagged commit's CHANGELOG names its version.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy

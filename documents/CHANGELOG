@@ -1,3 +1,14 @@
+* version 0.15.28 (2026-12-11)
+- Reject truncated or changing iPod databases and Play Counts files with a
+  clear message instead of importing partial data.
+- Roll back a failed track-length cache setup so the next start retries it.
+- Ignore a repeated Submit while a submission is running, re-enable the open
+  actions after importing zero tracks, and explain a missing Help page.
+- Require 99% branch coverage alongside 99% line coverage and the 80%
+  mutation score; the README badges now show the values measured by CI on
+  main.
+- Update CPython, pip, idna, texttable and the pinned ICU package.
+
 * version 0.15.20 (2026-12-08)
 - Fix the built-in Libre.fm handshake by connecting directly to the new host
   over HTTPS. Existing accounts pick up the endpoint automatically.
