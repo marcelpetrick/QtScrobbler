@@ -10,9 +10,9 @@ Import your portable player's listening history, review the tracks, and scrobble
 [![CMake 4.5.1](https://img.shields.io/badge/CMake-4.5.1-064f8c.svg)](documents/DEPENDENCIES.md)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599c.svg)](CMakeLists.txt)
 [![Platforms: Linux | Windows](https://img.shields.io/badge/platforms-Linux_%7C_Windows-fcc624.svg)](documents/GITHUB_ACTIONS.md)
-[![Measured 0.15.20 line coverage: 99.02%](https://img.shields.io/badge/lines-99.02%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.20 branch coverage: 96.66%](https://img.shields.io/badge/branches-96.66%25-brightgreen.svg)](documents/QUALITY.md#measured-results)
-[![Measured 0.15.20 mutation score: 80.63%](https://img.shields.io/badge/mutants_killed-80.63%25_(ratchet_80%25)-brightgreen.svg)](documents/MUTATION_TESTING.md#measured-results)
+[![Line coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fmarcelpetrick%2FQtScrobbler%2Fcommits%2Fmain%2Fcheck-runs%3Fcheck_name%3DQtScrobbler%2520line%2520coverage%26status%3Dcompleted%26per_page%3D1&query=%24.check_runs%5B0%5D.output.title&label=line%20coverage&color=brightgreen)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain)
+[![Branch coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fmarcelpetrick%2FQtScrobbler%2Fcommits%2Fmain%2Fcheck-runs%3Fcheck_name%3DQtScrobbler%2520branch%2520coverage%26status%3Dcompleted%26per_page%3D1&query=%24.check_runs%5B0%5D.output.title&label=branch%20coverage&color=brightgreen)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain)
+[![Mutation score](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2Fmarcelpetrick%2FQtScrobbler%2Fcommits%2Fmain%2Fcheck-runs%3Fcheck_name%3DQtScrobbler%2520mutation%2520score%26status%3Dcompleted%26per_page%3D1&query=%24.check_runs%5B0%5D.output.title&label=mutation%20score&color=brightgreen)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain)
 [![Tests: Qt Test](https://img.shields.io/badge/tests-Qt_Test-41cd52.svg)](tests/CMakeLists.txt)
 [![Code style: clang-format](https://img.shields.io/badge/code%20style-clang--format-4c566a.svg)](.clang-format)
 
@@ -34,9 +34,9 @@ The screenshot comes from the running application after importing the
 [fictional example log](examples/README.md). Recreate it with
 `tools/capture_screenshot.sh /path/to/build`; the capture uses temporary settings and a log copy.
 
-The 0.15.20 CI run covered 2,727 of 2,754 lines (99.02%) and 1,041 of 1,077
-branches (96.66%). Test assertions killed 1,399 of 1,735 native mutants
-(80.63%, Mull 0.39.1), meeting the 80% goal. [Measured results](documents/QUALITY.md#measured-results)
+The quality badges show the measured results for the current `main` commit
+after its Linux and Windows jobs pass. Each CI run retains the underlying
+coverage and mutation reports. [Main CI](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain) · [Historical results](documents/QUALITY.md#measured-results)
 
 [Build and dependencies](documents/DEPENDENCIES.md) ·
 [Testing and quality](documents/QUALITY.md) ·

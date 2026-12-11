@@ -3,6 +3,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,29 @@ class QualityChecksTest(unittest.TestCase):
         self.assertEqual(QUALITY.clazy_extra_arguments({"QTSCROBBLER_CLAZY_EXTRA_ARGS": value}),
                          ["--extra-arg=-nostdinc++", "--extra-arg=-isystem", "--extra-arg=/usr/include/c++/13",
                           "--extra-arg=-isystem", "--extra-arg=/a b"])
+
+    def test_badges_require_both_passing_raw_reports(self):
+        coverage_dir = self.root / "coverage"
+        mutation_dir = self.root / "mutation"
+        coverage_dir.mkdir()
+        mutation_dir.mkdir()
+        coverage = {"mode": "gate", "target_passed": True, "totals": {
+            "lines": {"covered": 2727, "count": 2754}, "branches": {"covered": 1055, "count": 1065}}}
+        mutation = {"mode": "gate", "satisfies_target": True, "assertion_killed": 1398, "unique_mutants": 1735}
+        script = QUALITY.ROOT / "tools/quality_badge_metrics.py"
+
+        def badge_output():
+            (coverage_dir / "summary.json").write_text(json.dumps(coverage))
+            (mutation_dir / "summary.json").write_text(json.dumps(mutation))
+            return subprocess.run([sys.executable, script, self.root], capture_output=True, text=True, timeout=5)
+
+        passed = badge_output()
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertEqual(passed.stdout, "lines=99.01%\nbranches=99.06%\nmutation=80.57%\n")
+        mutation["satisfies_target"] = False
+        failed = badge_output()
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(failed.stdout, "")
 
     def test_static_passes_clazy_extra_arguments_only_to_clazy(self):
         build = self.root / "build"

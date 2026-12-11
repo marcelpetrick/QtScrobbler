@@ -58,6 +58,17 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   unchanged from the 0.15.20 gate. Ten branch outcomes remain, mostly
   defensive guards after re-entrant signals and the default settings status.
 
+### December 11 measured quality badges
+
+- The README line, branch and mutation badges now read check runs that the
+  CI workflow publishes for each `main` push after the Linux and Windows jobs
+  pass. `tools/quality_badge_metrics.py` takes the values from the raw gate
+  summaries and refuses reports whose coverage or mutation gate did not pass,
+  so the badges cannot show a target or a stale hand-entered number. No
+  commit is made to `main` to update them. A unit test covers the passing
+  output and the refused failing mutation summary. The live badge values are
+  verified after the first main CI run with this workflow.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy

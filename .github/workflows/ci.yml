@@ -20,6 +20,10 @@ jobs:
     name: Local quality pipeline (Ubuntu 24.04 / Qt 6.12.1)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    outputs:
+      lines: ${{ steps.quality.outputs.lines }}
+      branches: ${{ steps.quality.outputs.branches }}
+      mutation: ${{ steps.quality.outputs.mutation }}
 
     steps:
       - name: Checkout
@@ -177,6 +181,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Read verified quality metrics
+        id: quality
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 tools/quality_badge_metrics.py build-reports >> "$GITHUB_OUTPUT"
+
   windows:
     name: Windows package (Windows Server 2025 / Qt 6.12.1 MinGW)
     runs-on: windows-2025
@@ -236,3 +245,35 @@ jobs:
             ${{ steps.package.outputs.zip }}.sha256
           retention-days: 7
           if-no-files-found: error
+
+  quality-badges:
+    name: Publish measured quality badges
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: write
+    steps:
+      - name: Publish quality metrics for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINE_COVERAGE: ${{ needs.build.outputs.lines }}
+          BRANCH_COVERAGE: ${{ needs.build.outputs.branches }}
+          MUTATION_SCORE: ${{ needs.build.outputs.mutation }}
+        run: |
+          set -euo pipefail
+          for value in "$LINE_COVERAGE" "$BRANCH_COVERAGE" "$MUTATION_SCORE"; do
+            [[ "$value" =~ ^([0-9]{1,2}|100)\.[0-9]{2}%$ ]]
+          done
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          publish() {
+            gh api --method POST --silent -H 'Accept: application/vnd.github+json' \
+              "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f "name=QtScrobbler $1" -f "head_sha=$GITHUB_SHA" -f "details_url=$run_url" \
+              -f status=completed -f conclusion=success \
+              -f "output[title]=$2" -f "output[summary]=Measured by the passing Linux and Windows CI workflow."
+          }
+          publish "line coverage" "$LINE_COVERAGE"
+          publish "branch coverage" "$BRANCH_COVERAGE"
+          publish "mutation score" "$MUTATION_SCORE"
