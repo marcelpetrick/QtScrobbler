@@ -85,6 +85,18 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   superseded dependency-only gate was stopped during mutation; all of its
   earlier stages had passed.
 
+### December 11 CI locale repair
+
+- Main CI run 48788827851 for `387c7e4` failed on Linux; Windows passed. The new
+  `CliTest::localizedHelp` and translated GUI Help process tests set
+  `LC_ALL=de_DE.UTF-8`, which the runner lacked. Qt then printed the
+  "Detected locale C" fallback on stderr, failing the tests and the coverage
+  and mutation stages that depend on them. The development host has the
+  locale, so the local gate passed. CI and Release now install `locales` and
+  generate `de_DE.UTF-8`; DEPENDENCIES.md records the test requirement. The
+  tests keep failing when the locale is missing, because skipping them would
+  hide the translation check.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy

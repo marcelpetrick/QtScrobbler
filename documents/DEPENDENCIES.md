@@ -114,6 +114,10 @@ see the native resolution below for the artifact hash.
   gate. The quality reports record their actual versions. Ubuntu distribution
   analyzer/runtime packages still depend on the runner repository resolution;
   those packages are not falsely claimed to be locked by requirements-quality.txt.
+- The translated CLI help and GUI Help tests start the binaries with
+  `LC_ALL=de_DE.UTF-8`, so the test host needs that locale (on Ubuntu:
+  `sudo locale-gen de_DE.UTF-8`). Without it, Qt reports the locale fallback
+  on stderr and the tests fail rather than skip. Both Linux workflows generate it.
 
 The default local pipeline is the complete qualification entry point. `--quick`
 is an explicit incremental build/test subset; `--baseline` measures incomplete

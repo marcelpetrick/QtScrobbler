@@ -200,7 +200,9 @@ jobs:
             build-essential pkg-config libgl-dev libegl1 libmtp-dev libarchive-tools xvfb iproute2 util-linux dbus \
             libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 \
-            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 libfuse2t64 file xauth
+            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 libfuse2t64 file xauth locales
+          # The translated CLI and GUI tests start the binaries in this locale.
+          sudo locale-gen de_DE.UTF-8
 
       - name: Install verified CMake and CTest 4.5.1
         run: |
