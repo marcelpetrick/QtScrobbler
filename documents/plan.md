@@ -116,6 +116,23 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
   The tag is left in place, unpublished. 0.15.28 adds the changelog entry.
   Before tagging, check that the tagged commit's CHANGELOG names its version.
 
+### December 11 badge repair and release lessons
+
+- The first badge design queried check runs on `main` HEAD. During the
+  0.15.28 CI run they did not exist yet, so shields.io showed "no result" and
+  "invalid". The CI `quality-badges` job now also rewrites shields endpoint
+  JSON files on the workflow-free `badges` branch, and the README reads them.
+  The branch was seeded with the CI 48799760357 values. A local run of the
+  exact update function against the branch succeeded without starting any
+  workflow, and all three badges rendered 99.49%, 99.06% and 81.13%.
+- AGENTS.md now requires the changelog entry for the exact tagged version,
+  workflow provisioning for every host feature a test needs, and no cleanup of
+  `~/.cache/qs-*` while a gate runs.
+- Release order: main CI for `44c3a88` (0.15.28) runs as
+  [48817617872](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48817617872).
+  On success tag `v0.15.28` on `44c3a88`, verify the Release run, assets and
+  checksums. This badge commit is pushed only after the release is published.
+
 ## December documentation and release audit
 
 - [x] Review all 21 tracked Markdown files, in-app HTML help, and both legacy

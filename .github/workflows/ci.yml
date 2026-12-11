@@ -256,6 +256,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       checks: write
+      contents: write
     steps:
       - name: Publish quality metrics for this commit
         env:
@@ -279,3 +280,17 @@ jobs:
           publish "line coverage" "$LINE_COVERAGE"
           publish "branch coverage" "$BRANCH_COVERAGE"
           publish "mutation score" "$MUTATION_SCORE"
+          # The README reads these files, so the badges keep the last passing main
+          # result while a newer run is in progress. The badges branch holds no
+          # workflows, so these commits never start CI.
+          badge() {
+            local path="$1.json" sha content
+            content=$(printf '{"schemaVersion":1,"label":"%s","message":"%s","color":"brightgreen"}\n' "$2" "$3" | base64 -w0)
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=badges" --jq .sha)
+            gh api --method PUT --silent "repos/$GITHUB_REPOSITORY/contents/$path" \
+              -f branch=badges -f "message=ci: record $2 $3 for ${GITHUB_SHA::7}" \
+              -f "content=$content" -f "sha=$sha"
+          }
+          badge line-coverage "line coverage" "$LINE_COVERAGE"
+          badge branch-coverage "branch coverage" "$BRANCH_COVERAGE"
+          badge mutation-score "mutation score" "$MUTATION_SCORE"

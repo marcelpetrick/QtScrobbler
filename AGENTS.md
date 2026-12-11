@@ -81,12 +81,32 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   `gh run view <id> --log-failed`, fix the cause, and confirm the next run passes.
 - README badges must be green from real results: CI on `main`, the Release workflow,
   the latest release and the measured coverage values from the newest report.
+  The line, branch and mutation badges read JSON files on the `badges` branch,
+  which the CI `quality-badges` job rewrites after each passing `main` run. Never
+  edit those files by hand, and never add workflows to that branch: it must
+  not start CI. Do not point the badges at check runs on `main` HEAD; they are
+  missing while a newer run is in progress, and the badges then show "no result".
 - Releases: only publish commits whose CI run on `main` passed (pretested). Tag
   `v<CLIENT_VERSION>` on that commit; `release.yml` refuses a tag without a successful
   CI run on its commit or a tag that differs from `src/lib/common.h`. It only builds,
   runs the unit tests, packages, smoke-tests and publishes. Mutation testing and the
   other full-gate stages stay in CI and local qualification; never add them to the
   release workflow (owner decision: too much overhead per release).
+- Before tagging, the tagged commit's `documents/CHANGELOG` must contain
+  `* version <CLIENT_VERSION> (<date>)` for that exact version. `release.yml`
+  builds its notes from the tagged tree and stops before publishing without
+  it (tag `v0.15.27` failed this way). Add the entry in the release commit,
+  before its main CI run, and verify it on the exact commit:
+  `v=$(git show <sha>:src/lib/common.h | grep -oP 'CLIENT_VERSION "\K[^"]+')`, then
+  `git show <sha>:documents/CHANGELOG | grep -F "* version $v ("` must print the line.
+  A published or failed tag is never moved; release the next patch version.
+- A local pass does not prove CI. Every host feature a test needs (locales,
+  X11 or D-Bus tools, capabilities) must be installed by both Linux workflows
+  and listed in `documents/DEPENDENCIES.md`. The translated tests need
+  `de_DE.UTF-8`; main CI run 48788827851 failed without it.
+- Never delete `~/.cache/qs-*` gate or toolchain directories while a gate
+  runs. Check `pgrep -af localPipeline` first. A cleanup during the
+  December 11 mutation stage destroyed the running gate's evidence.
 - Deleting workflow runs or releases cannot be undone; ask the owner first.
 - `/tmp` on the development host is a 16 GB RAM-backed tmpfs. Put complete-gate
   build, report and `TMPDIR` directories on disk (for example
