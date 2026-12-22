@@ -61,6 +61,12 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       same LLVM 20.1.8, source scope and denominator. Remaining outcomes
       include defensive Qt and parser states, a sorted-list loop exit, and
       the older Qt reply backend overflow fallback.
+- [x] Raise the native mutation ratchet from 80% to 80.5%. The comparable
+      starting CI campaign killed **1406/1733 mutants (81.13%)**. The ratchet
+      keeps a margin below the recent measured range while enforcing more
+      than the 80% goal. All 13 offline pipeline contracts pass, including the
+      assertion on the exact new argument.
+      The candidate still needs a fresh complete native campaign.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated

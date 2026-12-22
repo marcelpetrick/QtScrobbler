@@ -184,7 +184,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(campaign[campaign.index("--workers") + 1], "1")
         self.assertEqual(campaign[campaign.index("--command-timeout") + 1], "7200")
         # Ratchet: the pipeline passes its enforced minimum explicitly.
-        self.assertEqual(campaign[campaign.index("--minimum") + 1], "80")
+        self.assertEqual(campaign[campaign.index("--minimum") + 1], "80.5")
         self.assertTrue(campaign[campaign.index("--toolchain-summary") + 1].endswith(
             "/mutation-toolchain/summary.json"))
         preflight = next(call for call in result.tool_calls

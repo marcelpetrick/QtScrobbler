@@ -2,8 +2,8 @@
 
 The goal is **80% assertion-killed mutants** (owner decision 2026-11-26; it was 95%), independently of line and branch
 coverage. The pipeline gates on a ratchet (`MUTATION_MINIMUM` in
-`localPipeline.sh`, currently 80%, the goal, above the 65% absolute floor) so the score cannot
-drop; raise it whenever new tests kill more mutants. Releases do not run mutation
+`localPipeline.sh`, currently 80.5%, above the 65% absolute floor) to retain
+measured improvements. Raise it when new tests kill more mutants. Releases do not run mutation
 testing; they require a green CI run, which includes it. A small successful compatibility spike is evidence that the tools work;
 it is not a project-wide score. `plan.md` tracks the remaining test and gate work.
 
@@ -83,7 +83,7 @@ python3 tools/run_offline.py -- python3 tools/run_mutation_tests.py --build-dir 
 
 # Enforced score; this exits nonzero when fewer than 80% are assertion-killed.
 python3 tools/run_offline.py -- python3 tools/run_mutation_tests.py --build-dir "$run_dir/build" \
-  --report-dir "$run_dir/enforced" --minimum 80 \
+  --report-dir "$run_dir/enforced" --minimum 80.5 \
   --coverage-summary /path/to/fresh-coverage/summary.json \
   --toolchain-summary "$run_dir/semantic-proof/summary.json"
 ```
@@ -170,7 +170,7 @@ and a failing test total. Fatal Qt output is not accepted as an assertion kill.
 Inspect or re-score saved reports without repeating the mutation campaign:
 
 ```sh
-python3 tools/mutation_score.py /path/to/reports/*.sqlite --minimum 80 \
+python3 tools/mutation_score.py /path/to/reports/*.sqlite --minimum 80.5 \
   --output /path/to/reports/rescored-summary.json
 python3 tests/test_mutation_score.py
 ```
