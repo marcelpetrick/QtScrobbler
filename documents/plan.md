@@ -37,6 +37,12 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       SchemaStore Dependabot v2 schema. Routine minor/patch updates now share
       a PR per ecosystem, with separate major and security updates. The
       isolated `--quick` gate at client 0.15.31 passed all 29 CTests.
+- [ ] Confirm the Windows packaging warning is gone on GitHub Actions. The
+      starting Windows job could not find optional Direct3D 12 shader compiler
+      DLLs. Qt 6.12.1 supports `--no-system-dxc-compiler`; the Widgets app
+      does not need those DLLs. The packaging script passes Bash syntax and
+      ShellCheck, and all 6 release workflow contracts pass locally.
+      The isolated `--quick` gate at client 0.15.32 passed all 29 CTests.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated

@@ -39,8 +39,8 @@ rm -rf "$package" "$out/$name.zip" "$out/$name.zip.sha256"
 mkdir -p "$package/examples"
 cp "$build/qtscrob.exe" "$build/scrobbler.exe" "$package/"
 strip --strip-unneeded "$package/qtscrob.exe" "$package/scrobbler.exe"
-# The application's own catalogs are compiled into its resources.
-windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw \
+# The app embeds its translations and does not use either Direct3D shader compiler.
+windeployqt --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw \
     --compiler-runtime "$package/qtscrob.exe" "$package/scrobbler.exe" >&2
 cp README.md LICENSE COPYING "$package/"
 cp examples/scrobble.log examples/README.md "$package/examples/"
