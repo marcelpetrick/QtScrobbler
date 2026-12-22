@@ -67,6 +67,10 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       than the 80% goal. All 13 offline pipeline contracts pass, including the
       assertion on the exact new argument.
       The candidate still needs a fresh complete native campaign.
+- [x] Review the public GitHub About description and all ten topics against
+      the implemented desktop, CLI, parser, service and testing features.
+      The live metadata is accurate. Update the About documentation to match
+      the description returned by the repository API.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated

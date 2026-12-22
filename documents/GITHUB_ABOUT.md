@@ -2,7 +2,7 @@
 
 ## Published description
 
-Qt 6.12 desktop app and CLI that imports listening histories from iPods, MTP players and Audioscrobbler logs, lets you review and edit the tracks, and scrobbles them to Last.fm or Libre.fm. Linux AppImage and Windows ZIP; 99% line coverage and mutation-tested. Fork of the original SourceForge QTScrobbler.
+Import and review portable-player listening history and scrobble to Last.fm or Libre.fm from the desktop or CLI with this independent fork of the original SourceForge QtScrobbler, ported to Qt 5 and then Qt 6.12 and maintained for Linux.
 
 ## Alternative descriptions
 
@@ -31,4 +31,4 @@ The topics identify the product, its ecosystem, and the native mutation tests.
 | GPLv2 | [license](../LICENSE) |
 | Native tests, 99% line coverage, and mutation testing | [measured quality results](QUALITY.md#measured-results), [mutation qualification](MUTATION_TESTING.md) |
 
-The GitHub API confirmed the description and all ten topics on 2026-12-06.
+The GitHub API confirmed the description and all ten topics on 2026-12-22.
