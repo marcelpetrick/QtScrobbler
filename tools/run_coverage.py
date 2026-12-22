@@ -122,9 +122,9 @@ def classify_mismatches(count: int, dump: str, measured: dict, structural: dict)
         reference = structural_functions.get(symbol)
         loaded = measured_functions.get(symbol)
         if reference and loaded and loaded["count"] > 0 and function_geometry(loaded) == function_geometry(reference):
-            reason = "duplicate inline mapping with a measured definition"
+            reason = "executable definition preserved in both exports"
         elif reference and is_qt_translation_placeholder(reference):
-            reason = "zero-length mapping at the Qt Q_OBJECT translation macro"
+            reason = "zero-length Qt Q_OBJECT translation mapping in the structural export"
         else:
             raise ValueError(f"unverified zero-hash LLVM coverage mapping: {symbol}")
         classifications[symbol] = {"instances": instances, "reason": reason}
@@ -261,7 +261,7 @@ def main() -> int:
         if source_hashes(ROOT) != initial_sources:
             raise ValueError("source/test/build definitions changed during coverage run")
         summary = {"source_sha256": initial_sources, "mapping_diagnostics": diagnostics,
-                   "verified_inline_mapping_mismatches": classified,
+                   "zero_hash_mapping_audit": classified,
                    "exports_sha256": {name: hashlib.sha256((reports / name).read_bytes()).hexdigest()
                                       for name in ("coverage.json", "coverage.profdata")},
                    "binaries_sha256": {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in ordered},
