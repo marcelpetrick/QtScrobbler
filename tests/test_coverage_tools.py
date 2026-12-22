@@ -77,6 +77,64 @@ class CoverageToolsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 COVERAGE.run(['cov'], {}, Path(temp) / 'coverage.json', json_output=True)
 
+    def test_only_the_known_aggregate_warning_triggers_an_audit(self):
+        self.assertEqual(COVERAGE.mismatch_count({"stdout": "", "stderr": ""}), 0)
+        warning = "warning: 2 functions have mismatched data\n"
+        self.assertEqual(COVERAGE.mismatch_count({"stdout": "", "stderr": warning}), 2)
+        with self.assertRaisesRegex(ValueError, "unexpected LLVM coverage diagnostics"):
+            COVERAGE.mismatch_count({"stdout": warning, "stderr": "warning: profile is out of date"})
+
+    def test_identifies_covered_inline_duplicate_and_qt_macro_placeholder(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(COVERAGE, "ROOT", Path(temp)):
+            path = Path(temp) / "src/widget.h"
+            path.parent.mkdir()
+            path.write_text("class Widget {\n    Q_OBJECT\n};\n")
+            names = ["_ZN6Widget5valueEv", "_ZN6Widget2trEPKcS1_i"]
+            warning = self.mismatch_dump(names)
+            inline = {"name": names[0], "count": 1, "filenames": [str(path)],
+                      "regions": [[3, 5, 6, 6, 1, 0, 0, 0], [4, 1, 5, 1, 0, 0, 0, 2]],
+                      "branches": [[3, 5, 3, 10, 1, 0, 0, 0, 4]]}
+            qt = {"name": names[1], "count": 0, "filenames": [str(path)],
+                  "regions": [[2, 5, 2, 5, 0, 0, 0, 0]], "branches": []}
+            measured = {"files": [], "functions": [inline]}
+            structural_inline = {**inline, "count": 0, "regions": [[3, 5, 6, 6, 0, 0, 0, 0]],
+                                 "branches": [[3, 5, 3, 10, 0, 0, 0, 0, 4]]}
+            structural = {"files": [], "functions": [structural_inline, qt]}
+            classified = COVERAGE.classify_mismatches(2, warning, measured, structural)
+            self.assertEqual(set(classified), set(names))
+            self.assertEqual(sum(row["instances"] for row in classified.values()), 2)
+            with self.assertRaisesRegex(ValueError, "unverified zero-hash LLVM coverage mapping"):
+                COVERAGE.classify_mismatches(2, warning, {"files": [], "functions": []}, structural)
+            for key, changed in (
+                ("regions", [[3, 5, 6, 5, 0, 0, 0, 0]]),
+                ("branches", [[3, 5, 3, 11, 0, 0, 0, 0, 4]]),
+            ):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, "unverified zero-hash"):
+                    modified = {"files": [], "functions": [{**structural_inline, key: changed}, qt]}
+                    COVERAGE.classify_mismatches(2, warning, measured, modified)
+            path.write_text("class Widget {\n    int ordinaryMember;\n};\n")
+            with self.assertRaisesRegex(ValueError, "unverified zero-hash LLVM coverage mapping"):
+                COVERAGE.classify_mismatches(2, warning, measured, structural)
+
+    def test_rejects_nonzero_hash_and_disagreeing_details(self):
+        export = {"files": [], "functions": []}
+        warning = self.mismatch_dump(["unexpected"])
+        with self.assertRaisesRegex(ValueError, "mismatch count disagrees"):
+            COVERAGE.classify_mismatches(2, warning, export, export)
+        with self.assertRaisesRegex(ValueError, "unverified LLVM coverage mismatch"):
+            COVERAGE.classify_mismatches(1, warning.replace("0x0", "0x12"), export, export)
+
+    def test_rejects_changed_first_party_denominators(self):
+        file = {"filename": str(COVERAGE.ROOT / "src/example.cpp"),
+                "summary": {"lines": {"count": 3}, "branches": {"count": 2}}}
+        with self.assertRaisesRegex(ValueError, "changed the per-file line or branch denominator"):
+            COVERAGE.classify_mismatches(1, self.mismatch_dump(["unexpected"]), {"files": []}, {"files": [file]})
+
+    @staticmethod
+    def mismatch_dump(names):
+        return f"warning: {len(names)} functions have mismatched data\n" + "".join(
+            f"hash-mismatch: No profile record found for '{name}' with hash = 0x0\n" for name in names)
+
     def test_failed_tool_cannot_produce_success(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(COVERAGE.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '{}', 'failure')):
             with self.assertRaises(RuntimeError):

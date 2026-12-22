@@ -17,6 +17,7 @@ Windows-only parse-mtp-win32.cpp and vendored xgetopt are listed as unmeasured s
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from decimal import Decimal
 import json
 import hashlib
@@ -30,6 +31,8 @@ from source_fingerprint import source_hashes
 
 
 ROOT = Path(__file__).resolve().parents[1]
+MISMATCH_WARNING = re.compile(r"warning: ([0-9]+) functions have mismatched data")
+MISMATCH_DETAIL = re.compile(r"hash-mismatch: No profile record found for '(.*?)' with hash = 0x([0-9a-fA-F]+)")
 
 
 def run(command: list[str], environment: dict[str, str], log: Path, *, json_output: bool = False) -> str:
@@ -47,8 +50,7 @@ def run(command: list[str], environment: dict[str, str], log: Path, *, json_outp
         # Preserve every byte and accept only the documented warning prefix.
         start = result.stdout.find("{")
         prefix = result.stdout[:start] if start >= 0 else result.stdout
-        if any(not re.fullmatch(r"warning: [0-9]+ functions have mismatched data", line)
-               for line in prefix.splitlines()):
+        if any(not MISMATCH_WARNING.fullmatch(line) for line in prefix.splitlines()):
             raise ValueError(f"unexpected non-JSON tool output; inspect {log}")
         payload = result.stdout[start:] if start >= 0 else ""
         json.loads(payload)
@@ -56,6 +58,97 @@ def run(command: list[str], environment: dict[str, str], log: Path, *, json_outp
         log.write_text(payload)
         return payload
     return result.stdout
+
+
+def mismatch_count(diagnostics: dict[str, str]) -> int:
+    lines = [line for text in diagnostics.values() for line in text.splitlines()]
+    if not lines:
+        return 0
+    match = MISMATCH_WARNING.fullmatch(lines[0])
+    if len(lines) != 1 or not match or int(match[1]) == 0:
+        raise ValueError("unexpected LLVM coverage diagnostics")
+    return int(match[1])
+
+
+def mapping_denominators(export: dict) -> dict:
+    denominators = {}
+    for file in export["files"]:
+        filename = Path(file["filename"]).resolve()
+        counts = tuple(file["summary"][metric]["count"] for metric in ("lines", "branches"))
+        if filename.is_relative_to(ROOT / "src") and any(counts):
+            denominators[filename] = counts
+    return denominators
+
+
+def is_qt_translation_placeholder(function: dict) -> bool:
+    if (not re.fullmatch(r"_ZN(?:[0-9]+[A-Za-z_][A-Za-z_0-9]*)+2trEPKcS1_i", function["name"])
+            or len(function["regions"]) != 1 or len(function["filenames"]) != 1 or function["branches"]):
+        return False
+    filename = Path(function["filenames"][0]).resolve()
+    line, column, end_line, end_column, count, file_id, expanded_file_id, kind = function["regions"][0]
+    if (not filename.is_relative_to(ROOT / "src") or filename.suffix != ".h"
+            or (line, column) != (end_line, end_column) or any((count, file_id, expanded_file_id, kind))):
+        return False
+    contents = filename.read_text().splitlines()
+    return 0 < line <= len(contents) and contents[line - 1].strip() == "Q_OBJECT"
+
+
+def function_geometry(function: dict) -> tuple:
+    # LLVM kind 2 is skipped preprocessor text. The structural export can omit
+    # it while preserving every executable region and branch of the definition.
+    regions = [region[:4] + region[5:] for region in function["regions"] if region[7] != 2]
+    branches = [branch[:4] + branch[6:] for branch in function["branches"]]
+    return function["filenames"], regions, branches
+
+
+def classify_mismatches(count: int, dump: str, measured: dict, structural: dict) -> dict:
+    details = [line for line in dump.splitlines() if line.startswith("hash-mismatch:")]
+    warnings = [line for line in dump.splitlines() if line.startswith("warning:")]
+    if warnings != [f"warning: {count} functions have mismatched data"] or len(details) != count:
+        raise ValueError("LLVM coverage mismatch count disagrees with detailed diagnostics")
+    symbols = Counter()
+    for line in details:
+        match = MISMATCH_DETAIL.fullmatch(line)
+        if not match or int(match[2], 16) != 0:
+            raise ValueError(f"unverified LLVM coverage mismatch: {line}")
+        symbols[match[1]] += 1
+    if mapping_denominators(measured) != mapping_denominators(structural):
+        raise ValueError("LLVM coverage mismatches changed the per-file line or branch denominator")
+
+    measured_functions = {function["name"]: function for function in measured["functions"]}
+    structural_functions = {function["name"]: function for function in structural["functions"]}
+    classifications = {}
+    for symbol, instances in sorted(symbols.items()):
+        reference = structural_functions.get(symbol)
+        loaded = measured_functions.get(symbol)
+        if reference and loaded and loaded["count"] > 0 and function_geometry(loaded) == function_geometry(reference):
+            reason = "duplicate inline mapping with a measured definition"
+        elif reference and is_qt_translation_placeholder(reference):
+            reason = "zero-length mapping at the Qt Q_OBJECT translation macro"
+        else:
+            raise ValueError(f"unverified zero-hash LLVM coverage mapping: {symbol}")
+        classifications[symbol] = {"instances": instances, "reason": reason}
+    return classifications
+
+
+def audit_mismatches(count: int, reports: Path, cov: str, profdata: str, objects: list[str],
+                     sources: list[str], env: dict[str, str], measured: dict) -> dict:
+    dump = reports / "coverage-mismatches.log"
+    run([cov, "show", *objects, f"-instr-profile={reports / 'coverage.profdata'}",
+         "-dump", "--color=false", *sources], env, dump)
+    # An unrelated record gives every real function zero counts without causing hash
+    # collisions. This export audits mappings only and is never used for scoring.
+    input_profile = reports / "coverage-structure.proftext"
+    input_profile.write_text("qtscrobbler_coverage_structure_sentinel\n# Func Hash:\n1\n"
+                             "# Num Counters:\n1\n# Counter Values:\n1\n")
+    profile = reports / "coverage-structure.profdata"
+    run([profdata, "merge", str(input_profile), "-o", str(profile)], env, reports / "coverage-structure-merge.log")
+    export = reports / "coverage-structure.json"
+    data = run([cov, "export", *objects, f"-instr-profile={profile}", *sources], env, export, json_output=True)
+    raw_stdout = export.with_suffix(".stdout.log").read_text()
+    if export.with_suffix(".stderr.log").exists() or raw_stdout[:raw_stdout.index("{")]:
+        raise ValueError("unexpected diagnostic in structural coverage export")
+    return classify_mismatches(count, dump.read_text(), measured, json.loads(data)["data"][0])
 
 
 def passes(covered: int, total: int, minimum: Decimal) -> bool:
@@ -134,12 +227,13 @@ def main() -> int:
                     if stream.read(4) == b"\x7fELF":
                         binaries.add(path)
         ordered = sorted(binaries)
-        objects = [f"-object={path}" for path in ordered[1:]]
+        objects = [str(ordered[0]), *(f"-object={path}" for path in ordered[1:])]
         # Restrict export to maintained source directories; report missing mappings explicitly below.
         source_paths = [str(ROOT / "src/lib"), str(ROOT / "src/cli"), str(ROOT / "src/qt/src")]
-        data = run([tools["llvm-cov-20"], "export", str(ordered[0]), *objects,
+        data = run([tools["llvm-cov-20"], "export", *objects,
                     f"-instr-profile={merged}", *source_paths], env, reports / "coverage.json", json_output=True)
-        files = json.loads(data)["data"][0]["files"]
+        measured = json.loads(data)["data"][0]
+        files = measured["files"]
         totals = {"lines": {"count": 0, "covered": 0}, "branches": {"count": 0, "covered": 0}}
         inventory = []
         for file in files:
@@ -159,9 +253,15 @@ def main() -> int:
             if path.exists():
                 content = path.read_text()
                 diagnostics[name] = content[:content.find("{")] if name.endswith("stdout.log") else content
+        classified = {}
+        count = mismatch_count(diagnostics)
+        if count:
+            classified = audit_mismatches(count, reports, tools["llvm-cov-20"], tools["llvm-profdata-20"],
+                                          objects, source_paths, env, measured)
         if source_hashes(ROOT) != initial_sources:
             raise ValueError("source/test/build definitions changed during coverage run")
         summary = {"source_sha256": initial_sources, "mapping_diagnostics": diagnostics,
+                   "verified_inline_mapping_mismatches": classified,
                    "exports_sha256": {name: hashlib.sha256((reports / name).read_bytes()).hexdigest()
                                       for name in ("coverage.json", "coverage.profdata")},
                    "binaries_sha256": {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in ordered},
@@ -177,16 +277,21 @@ def main() -> int:
                        "qualification": "native CFG verifier and strict Qt signal-removal semantic preflight"}}
         summary["target_passed"] = not missing and all(
             passes(values["covered"], values["count"], targets[metric]) for metric, values in totals.items())
-        (reports / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-        run([tools["llvm-cov-20"], "show", str(ordered[0]), *objects,
+        run([tools["llvm-cov-20"], "show", *objects,
              f"-instr-profile={merged}", "-format=html", f"-output-dir={reports / 'html'}",
              "-show-branches=count", *source_paths], env, reports / "html.log")
+        if not (reports / "html/index.html").is_file():
+            raise ValueError("LLVM coverage did not generate its required HTML index")
+        (reports / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
         print(json.dumps(summary, indent=2))
         if missing:
             raise ValueError("coverage omitted maintained production files")
         return 0 if args.baseline or summary["target_passed"] else 1
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Coverage failed: {error}", file=sys.stderr)
+        return 2
+    except (KeyError, IndexError, TypeError) as error:
+        print(f"Coverage failed: malformed LLVM or CTest report: {error}", file=sys.stderr)
         return 2
 
 

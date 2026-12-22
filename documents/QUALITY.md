@@ -46,6 +46,15 @@ These analyzers are separate from the LLVM 20 Mull compiler. Another host must p
 compatible native tools; the runner never installs or upgrades OS packages. Tool version
 capture is provenance, and does not imply a reproducible toolchain lock on another host.
 
+## LLVM coverage diagnostics
+
+LLVM coverage keeps the raw mapping diagnostics. If LLVM reports mismatched
+functions, the gate verifies each zero-hash record against a measured inline
+definition or a zero-length Qt translation mapping. It compares all per-file
+line and branch denominators with a structural export. Unknown diagnostics,
+changed executable mappings and missing HTML fail the gate. The coverage and
+mutation scores still come from the original measured profile.
+
 ## Documentation and package evidence
 
 Documentation checks require current instructions, vision, API, dependency, mutation and

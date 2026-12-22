@@ -70,6 +70,13 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       the implemented desktop, CLI, parser, service and testing features.
       The live metadata is accurate. Update the About documentation to match
       the description returned by the repository API.
+- [x] Verify the 157 LLVM 20.1.8 zero-hash diagnostics on the exact starting
+      source. The raw dump identifies 48 duplicate inline records whose real
+      definitions are measured and 109 zero-length Qt translation records.
+      A separate structural export verifies identical per-file executable
+      line and branch counts. The gate preserves the original profiling data,
+      rejects unknown mismatches, and requires the coverage HTML report.
+      All 12 coverage accounting and diagnostic contracts pass.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated
