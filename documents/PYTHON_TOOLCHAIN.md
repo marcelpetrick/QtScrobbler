@@ -128,6 +128,11 @@ idna to 3.22, and texttable to 1.7.5. The three PyPI upgrades provide
 platform-independent wheels. See the [execution plan](plan.md) for the
 interpreter and lockfile qualification results.
 
+The December 22 review keeps CPython 3.15.3 and all six bootstrap pins. It
+updates clang-format and clang-tidy to 23.1.8, Pygments to 2.21.1, soupsieve
+to 4.1.6, texttable to 1.7.6, and urllib3 to 2.8.1. Both locks installed into
+an isolated CPython 3.15.3 environment and passed `pip check`.
+
 ## Retained prototype evidence
 
 The private prototype is

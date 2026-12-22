@@ -26,13 +26,13 @@ import zipfile
 DOWNLOAD_HEADERS = {"User-Agent": "qtscrobbler-tool-installer"}
 
 
-VERSION = "4.5.1"
-# Digests from upstream's cmake-4.5.1-SHA-256.txt.
+VERSION = "4.5.2"
+# Digests from upstream's cmake-4.5.2-SHA-256.txt.
 ARCHIVES = {
     "Linux": (f"cmake-{VERSION}-linux-x86_64", ".tar.gz",
-              "83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"),
+              "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"),
     "Windows": (f"cmake-{VERSION}-windows-x86_64", ".zip",
-                "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c"),
+                "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d"),
 }
 ARCHIVE_STEM, ARCHIVE_SUFFIX, ARCHIVE_SHA256 = ARCHIVES["Linux"]
 ARCHIVE_NAME = ARCHIVE_STEM + ARCHIVE_SUFFIX

@@ -5,7 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/QtScrobbler?sort=semver)](https://github.com/marcelpetrick/QtScrobbler/releases)
 [![License: GPL v2](https://img.shields.io/github/license/marcelpetrick/QtScrobbler)](LICENSE)
 [![Qt 6.12.1](https://img.shields.io/badge/Qt-6.12.1-41cd52.svg)](documents/DEPENDENCIES.md)
-[![CMake 4.5.1](https://img.shields.io/badge/CMake-4.5.1-064f8c.svg)](documents/DEPENDENCIES.md)
+[![CMake 4.5.2](https://img.shields.io/badge/CMake-4.5.2-064f8c.svg)](documents/DEPENDENCIES.md)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599c.svg)](CMakeLists.txt)
 [![Platforms: Linux | Windows](https://img.shields.io/badge/platforms-Linux_%7C_Windows-fcc624.svg)](documents/GITHUB_ACTIONS.md)
 [![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FQtScrobbler%2Fbadges%2Fline-coverage.json)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain)

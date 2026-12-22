@@ -54,12 +54,12 @@ jobs:
           python3 tools/install_aux_tools.py --prefix "$RUNNER_TEMP/qtscrobbler-aux-tools"
           echo "$RUNNER_TEMP/qtscrobbler-aux-tools/bin" >> "$GITHUB_PATH"
 
-      - name: Install verified CMake and CTest 4.5.1
+      - name: Install verified CMake and CTest 4.5.2
         run: |
           python3 tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"
 
-      - name: Build checksum-verified Cppcheck 2.22.0
+      - name: Build checksum-verified Cppcheck 2.23.0
         run: |
           tools/install_cppcheck.sh "$RUNNER_TEMP/qtscrobbler-cppcheck" "$RUNNER_TEMP/qtscrobbler-cppcheck-reports"
           echo "$RUNNER_TEMP/qtscrobbler-cppcheck/bin" >> "$GITHUB_PATH"
@@ -208,7 +208,7 @@ jobs:
           architecture: x64
           check-latest: false
 
-      - name: Install verified CMake and CTest 4.5.1
+      - name: Install verified CMake and CTest 4.5.2
         run: |
           python tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"

@@ -68,7 +68,7 @@ jobs:
           architecture: x64
           check-latest: false
 
-      - name: Install verified CMake and CTest 4.5.1
+      - name: Install verified CMake and CTest 4.5.2
         run: |
           python .release-workflow/tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"
@@ -204,7 +204,7 @@ jobs:
           # The translated CLI and GUI tests start the binaries in this locale.
           sudo locale-gen de_DE.UTF-8
 
-      - name: Install verified CMake and CTest 4.5.1
+      - name: Install verified CMake and CTest 4.5.2
         run: |
           python3 tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"
@@ -378,7 +378,7 @@ jobs:
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: QtScrobbler ${{ steps.meta.outputs.version }}

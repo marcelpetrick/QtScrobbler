@@ -1,6 +1,6 @@
 # Dependency inventory
 
-Latest review 2026-12-07 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
+Latest review 2026-12-22 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
 remaining qualification work. Build compatibility minima and exact tested SDK versions
 serve different purposes: CMake permits compatible consumers; provisioning pins the SDK.
 
@@ -9,19 +9,19 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | Qt Core, Network, Sql, Xml, Widgets, Test and tools | >=6.8, CI 6.8.* | 6.12.1 (`6.12.1-0-202611180427`) | [Official open-source release](https://download.qt.io/official_releases/qt/6.12/6.12.1/); latest stable at review |
 | Qt for Windows (release ZIP) | Absent | 6.12.1 MinGW kit with MinGW 15.1.0 (`15.1.0-202610271023`) | [Qt repository](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_mingw/); five archives SHA-256 pinned in `tools/qt-sdk-windows-x86_64.sha256` |
 | Qt installer | Indirect Action provisioning | aqtinstall 3.3.0 from both Python locks | [PyPI](https://pypi.org/project/aqtinstall/3.3.0/); all five Linux SDK archives are SHA-256 pinned |
-| CMake / CTest | >=3.28; local 4.4.4 | 4.5.1 (Linux and Windows archives) qualified; compatibility floor retained | [Upstream release](https://github.com/Kitware/CMake/releases/tag/v4.5.1) |
+| CMake / CTest | >=3.28; local 4.4.4 | 4.5.2 (Linux and Windows archives); compatibility floor retained | [Upstream release](https://github.com/Kitware/CMake/releases/tag/v4.5.2) |
 | libmtp | Unversioned pkg-config | 1.1.23 locally | [Upstream releases](https://github.com/libmtp/libmtp/releases); current upstream stable; CI distro package resolution still needs a reproducible pin |
 | Compiler | OS-selected | GCC 16.2.1 locally | Exact CI compiler/environment lock pending |
 | pkg-config implementation | Host pkgconf 3.0.7 | Private pkgconf 3.0.11 | Checksum-pinned installer and 429 upstream checks; final project qualification pending |
 | Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.3 | [Private interpreter recipe and evidence](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
 | Coverage frontend | Absent | gcovr 8.9 in the quality lock | [PyPI](https://pypi.org/project/gcovr/8.9/); the line and branch gate uses LLVM coverage |
-| Mutation engine | Absent | Mull 0.39.1 qualified with LLVM 20.1.8 (upgraded from 0.38.0 on 2026-11-27, owner-approved) | [Upstream release](https://github.com/mull-project/mull/releases/tag/0.39.1); latest stable; published selected release provides the LLVM 20 ABI, while the local system Clang is 23.1.1. 0.39 pins the same libirm commit `dfaf966` as 0.38.0, so the call-removal correction builds unchanged and is requalified by the Qt semantic preflight against the 0.39.1 plugin. 0.39 also mutates templates and default member initializers; result caching is disabled with `--no-cache` |
+| Mutation engine | Absent | Mull 0.39.1 qualified with LLVM 20.1.8 (upgraded from 0.38.0 on 2026-11-27, owner-approved) | [Selected release](https://github.com/mull-project/mull/releases/tag/0.39.1). Mull 0.39.2 publishes the LLVM 20.1.8 build for Ubuntu 26.04, while the Ubuntu 24.04 runner uses the tested 20.1.8 toolchain with the 0.39.1 plugin. Qualify an ABI-matched runner and compare the changed mutant coverage filter before upgrading. The 0.39.1 call-removal correction uses libirm commit `dfaf966`. |
 | Clazy standalone | Ubuntu Clazy 1.11 / LLVM 15 | CI builds 1.17.1 against LLVM 20.1.8 | [Upstream source tag](https://invent.kde.org/sdk/clazy/-/tags/v1.17.1); checksum-pinned source and development archives support C++23 analysis |
-| Cppcheck | Ubuntu Cppcheck 2.13.0 | CI builds 2.22.0 | [Upstream release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.22.0); source is SHA-256 pinned |
+| Cppcheck | Ubuntu Cppcheck 2.13.0 | CI builds 2.23.0 | [Upstream release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.23.0); source is SHA-256 pinned |
 | checkout Action | v4 | v7.0.1, immutable SHA | CI/release workflows |
 | upload-artifact Action | v4 | v7.0.2, immutable SHA | CI/release workflows |
 | download-artifact Action | Absent | v8.0.2, immutable SHA `9000827c…8333` | Release workflow; moves the Windows ZIP to the publishing job |
-| action-gh-release | v2 | v3.0.5, immutable SHA `88b78393…2e60` | Release workflow; publishing still requires authorization |
+| action-gh-release | v2 | v3.1.0, immutable SHA `b8fc24e1…65e3` | [Upstream release](https://github.com/softprops/action-gh-release/releases/tag/v3.1.0) |
 | linuxdeploy (AppImage) | Absent | 1-alpha-20251107-1, SHA-256 pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy/releases/tag/1-alpha-20251107-1); newest non-continuous release; release workflow only |
 | linuxdeploy-plugin-qt | Absent | 1-alpha-20250213-1, SHA-256 `15106be8…c92724` pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/tag/1-alpha-20250213-1); newest non-continuous release; upstream publishes no digest, so the hash was measured on download (12317424 bytes, two consistent fetches); bundles Qt 6.12 into the AppImage |
 
@@ -33,6 +33,22 @@ fingerprints require a new empty prefix; do not overwrite an existing installati
 Source and runtime dependencies
 such as OpenSSL, ICU, SQLite, libusb and graphics plugins require environment inventory
 and packaging checks; they are not silently claimed to be locked by a Python file.
+
+## Open Qt security advisories
+
+- **CVE-2026-124650 (Qt GUI, medium availability impact).** Qt 6.12.1 is
+  affected by a crash when loading an untrusted color font. QtScrobbler
+  uses Qt Widgets and has no font-file import workflow. The AppImage and
+  Windows ZIP still ship affected Qt GUI libraries. Qt provides a QtBase
+  source patch. Applying it requires separately qualifying the rebuilt Linux
+  and MinGW runtimes and their packaged plugins. Prefer the fixed Qt 6.12.2
+  SDK when available and recheck the [Qt release index](https://download.qt.io/official_releases/qt/6.12/)
+  before publication. [Qt advisory](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt)
+- **CVE-2026-134946 (Qt Network, applicability under review).** Qt's 6.12
+  download index lists two QtBase patches for HTTP/2 reply and reconnect
+  handling. QtScrobbler uses Qt Network for HTTPS submissions and metadata
+  requests. Recheck the upstream advisory and the first fixed binary SDK
+  before publication. [Qt security advisories](https://www.qt.io/security-advisories)
 
 ## Provisioning and local checks
 
@@ -61,11 +77,11 @@ The hashes match the official Qt package repository's
 `6.12.1-0-202611180427` archive sidecars.
 [Qt SDK archive index](https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/)
 
-Use CMake and CTest from the same installation. The verified upstream CMake 4.5.1 archives are `cmake-4.5.1-linux-x86_64.tar.gz`
-(SHA-256 `83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d`) and
-`cmake-4.5.1-windows-x86_64.zip` (SHA-256
-`bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c`), both checked
-against upstream's `cmake-4.5.1-SHA-256.txt`. `tools/install_cmake.py` selects the
+Use CMake and CTest from the same installation. The verified upstream CMake 4.5.2 archives are `cmake-4.5.2-linux-x86_64.tar.gz`
+(SHA-256 `0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a`) and
+`cmake-4.5.2-windows-x86_64.zip` (SHA-256
+`146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d`), both checked
+against upstream's `cmake-4.5.2-SHA-256.txt`. `tools/install_cmake.py` selects the
 archive for the host.
 
 ## Repeatable dependency review
@@ -88,7 +104,7 @@ see the native resolution below for the artifact hash.
 
 ## Native quality resolution added during qualification
 
-- `clang-format==23.1.5` and `clang-tidy==23.1.6` are exact Python wheel pins;
+- `clang-format==23.1.8` and `clang-tidy==23.1.8` are exact Python wheel pins;
   both were looked up on PyPI and installed into the isolated quality environment.
   Formatting and analyzer versions are independent of the ABI-matched LLVM 20
   compiler used for coverage/Mull.
@@ -106,10 +122,11 @@ see the native resolution below for the artifact hash.
   the SHA-256 of each matching LLVM/Clang 20.1.8 development package. CMake and
   Ninja build the standalone analyzer using the existing LLVM prefix. The runner
   supplies the pinned Clang resource directory to Clazy at analysis time.
-- CI builds Cppcheck 2.22.0 with
+- CI builds Cppcheck 2.23.0 with
   [`tools/install_cppcheck.sh`](../tools/install_cppcheck.sh) from exact commit
-  `a436ca35ed1887bee789765122b65ed2d7a7e045`. This version accepts C++23 language
+  `a49ebecab666e1a8db3341277cb72edaff372d60`. This version accepts C++23 language
   constructs such as `if consteval`, which Ubuntu's Cppcheck 2.13.0 rejects.
+  The installer builds without optional Boost, matching the prior CI build.
 - Native Clazy, Cppcheck, Doxygen, Xvfb and libX11 are required by the complete
   gate. The quality reports record their actual versions. Ubuntu distribution
   analyzer/runtime packages still depend on the runner repository resolution;

@@ -113,7 +113,7 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   build, report and `TMPDIR` directories on disk (for example
   `~/.cache/qtscrobbler-runs/<version>`); a full run filled `/tmp` and aborted.
   Remove superseded build directories when a newer snapshot replaces them.
-- Put `/path/to/cmake-4.5.1/bin` first on `PATH`; `~/.local/bin/ctest` is a broken
+- Put `/path/to/cmake-4.5.2/bin` first on `PATH`; `~/.local/bin/ctest` is a broken
   wrapper on the development host and fails the CTest stage.
 
 ## Resuming a session or switching agents
@@ -135,10 +135,10 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   `gh workflow run release.yml --ref main -f tag=vX.Y.Z`. Never push while a
   qualifying main CI run is active.
 - The usual development toolchain prefix is `~/.cache/qs-tools`. It was absent
-  at the start of the December 11 maintenance cycle. Check the newest plan
+  at the start of the December 22 maintenance cycle. Check the newest plan
   entry for the isolated replacement environment before qualifying a snapshot.
   The usual prefix layout is:
-  Qt `qt/6.12.1/gcc_64`, CMake 4.5.1 `cmake`, zlib `zlib`, LLVM/Mull `native-tools-0.39.1`,
+  Qt `qt/6.12.1/gcc_64`, CMake 4.5.2 `cmake`, zlib `zlib`, LLVM/Mull `native-tools-0.39.1`,
   call-removal correction `mull-callfix-0.39.1` (0.38.0: `native-tools`, `mull-callfix`), `clazy`, `cppcheck`, `aux-tools`, Python
   `quality-tools`, and the Windows kit `qt-win`. `~/.cache/qs-tools/provision.sh`
   re-creates missing ones following `documents/DEPENDENCIES.md`;

@@ -20,6 +20,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       [v0.15.28](https://github.com/marcelpetrick/QtScrobbler/releases/tag/v0.15.28)
       points to `44c3a88`, has all six expected assets, and passed Release
       [48833777817](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48833777817).
+      A fresh download passed all three published SHA-256 checks.
 - [x] Audit the 21 tracked Markdown files, local paths and anchors. Render the
       architecture Mermaid diagram with Mermaid CLI 12.2.0 and Chromium.
       Verify all 13 live README badges, including 99.49% lines, 99.06% branches
@@ -79,10 +80,36 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       Per-file executable line and branch counts agree. The gate preserves
       the original profile, rejects unknown mismatches and requires coverage
       HTML. All 12 coverage accounting and diagnostic contracts pass.
-- [ ] Qualify the dependency updates, including the two open Dependabot PRs,
-      refresh Dependabot configuration, and verify exact candidate CI, release
-      and badge results. The usual private toolchain is absent. The isolated
-      provisioning log is in `~/.cache/qs-maint-dec22.UGh9WP/provision.log`.
+- [x] Run the `updateDependencies` review of all 37 PyPI pins and six Actions,
+      the native releases, and the Ubuntu noble package indexes. The existing
+      ICU, libedit and libxml2 pins match current noble resolutions. GitHub's
+      advisory API returned no matches for the six selected Action versions.
+      Dependabot [#13](https://github.com/marcelpetrick/QtScrobbler/pull/13)
+      and [#14](https://github.com/marcelpetrick/QtScrobbler/pull/14) passed
+      their Linux and Windows jobs. The candidate supersedes both proposals
+      with clang-tidy 23.1.8 and action-gh-release 3.1.0 at verified immutable
+      commit `b8fc24e13ab96efed5a0dd7ec0e96411a26065e3`. It also advances
+      clang-format, Pygments, soupsieve, texttable, urllib3, CMake and Cppcheck.
+      The private Python install and `pip check`, checksum-verified CMake
+      4.5.2 and Cppcheck 2.23.0 installs, complete static analyzer diagnostic,
+      formatter dry run, documentation/Doxygen and actionlint 1.7.12 passed.
+      Keep Mull 0.39.1 while further mutation work is deferred.
+- [ ] Qualify the staged 0.15.40 release candidate and verify the pushed
+      commit, exact CI jobs, badges and refreshed Dependabot state. The
+      detached complete command is `./localPipeline.sh --noRun --noOpen`
+      with new reports under `~/.cache/qs-maint-dec22.UGh9WP/candidate-01540/`.
+      Read `candidate-01540/log` for the tested tree and final exit status.
+      The 0.15.39 diagnostic run was stopped during the build after the
+      coverage review corrected how the report describes LLVM exports. The
+      private provisioning logs are `provision.log` and `provision-current.log`
+      in the same maintenance directory.
+- [ ] Resolve the Qt advisory before publication. Qt 6.12.1 remains the
+      newest official binary SDK. It ships the Qt GUI font-loading issue
+      CVE-2026-124650 in both bundled packages. Qt supplies a source patch
+      and names 6.12.2 as fixed when available. Qualify the first fixed binary
+      SDK or a reproducible patched Linux and MinGW SDK before tagging.
+      Check publication status after exact main CI passes. The previous
+      release remains v0.15.28 until then. See the [dependency inventory](DEPENDENCIES.md#open-qt-security-advisories).
 
 ## December 11 maintenance cycle
 

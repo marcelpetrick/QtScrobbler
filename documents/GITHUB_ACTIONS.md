@@ -14,13 +14,13 @@ workflow adds no alternative definition of a passing test suite or coverage scor
 [ci.yml](../.github/workflows/ci.yml) runs on every branch push except version tags,
 on pull requests to `main` or `master`, and on manual dispatch.
 The Ubuntu 24.04 runner installs the required system libraries, checksum-verified
-CMake/CTest 4.5.1, and the Qt 6.12.1 Linux SDK with qtbase, qtdeclarative, qttools, qttranslations
+CMake/CTest 4.5.2, and the Qt 6.12.1 Linux SDK with qtbase, qtdeclarative, qttools, qttranslations
 and ICU archives. The Linux jobs in CI and Release install the exact bootstrap
 and quality locks into an isolated Python 3.15.3 environment before invoking aqt.
 The shared Qt installer checks all five SDK archives against committed SHA-256 hashes.
 GitHub Actions are referenced by immutable commit SHAs.
 
-A parallel `windows` job on Windows Server 2025 installs CMake 4.5.1, the
+A parallel `windows` job on Windows Server 2025 installs CMake 4.5.2, the
 checksum-pinned Qt 6.12.1 MinGW kit with MinGW 15.1.0
 (`tools/install_qt_sdk_windows.py`) and zlib 1.4, then runs
 `tools/build_windows_package.sh`. It gates on building both programs, all eleven
@@ -98,7 +98,7 @@ push protection are enabled in the repository settings.
 ## Pinned CMake installer
 
 [`tools/install_cmake.py`](../tools/install_cmake.py) installs the reviewed CMake
-4.5.1 archive for Linux or Windows x86-64 into a new directory without changing
+4.5.2 archive for Linux or Windows x86-64 into a new directory without changing
 OS packages. On Linux:
 
 ```sh

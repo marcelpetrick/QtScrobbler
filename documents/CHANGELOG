@@ -1,3 +1,13 @@
+* version 0.15.40 (2026-12-22)
+- Test preservation of iPod play history when decompression fails and rejection
+  of stale metadata completions during progress.
+- Verify LLVM coverage mapping diagnostics while retaining the original line
+  and branch measurements.
+- Update the pinned Python tools, CMake, Cppcheck and GitHub release publisher.
+- Remove the Windows packaging and artifact extraction diagnostics while
+  keeping the release checksum checks.
+- Group routine Dependabot updates and clarify README badge reporting.
+
 * version 0.15.28 (2026-12-11)
 - Reject truncated or changing iPod databases and Play Counts files with a
   clear message instead of importing partial data.
