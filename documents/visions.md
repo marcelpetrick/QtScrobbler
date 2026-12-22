@@ -10,7 +10,7 @@ The owner's requested initiative is to:
 - Review dependencies and record exact tested versions and reproducible provisioning.
 - Preserve working GUI and CLI import, edit, timestamp, settings, submit and cancel flows.
 - Provide deterministic offline tests without credentials or real-device access.
-- Demonstrate at least 99% line coverage and 95% raw branch coverage separately over
+- Demonstrate at least 99% line coverage and 99% raw branch coverage separately over
   maintained first-party Linux production code, including CLI, GUI and MTP.
 - Qualify native mutation testing, retain all outcomes and maintain at least 65%
   assertion kills with the 80% ratchet, which enforces the 80% goal (lowered from 95% by the owner on 2026-11-26); unexplained crashes and timeouts do not count as kills.

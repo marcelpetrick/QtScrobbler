@@ -1,8 +1,8 @@
 # Qt 6.12 and quality improvement plan
 
 P0 and the broad behavior suites are implemented. The C++23 pipeline enforces
-99% line coverage, 95% branch coverage, and an 80% mutation score. See the
-December audit for the latest local measurements and GitHub for the
+99% line coverage, 99% branch coverage, and an 80% mutation score. See the
+December audits for measured results and GitHub for the
 [current CI](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml)
 and [latest public release](https://github.com/marcelpetrick/QtScrobbler/releases/latest).
 The owner's authenticated Last.fm acceptance check remains open.
@@ -10,6 +10,31 @@ The owner's authenticated Last.fm acceptance check remains open.
 This is the living execution record. Every implementation commit must update this file with
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
+
+## December 22 maintenance
+
+- [x] Start clean on `main` at `707939c`. Fetch and fast-forward from `origin`;
+      the GitHub default branch, integration branch and tag source are all
+      `main`. CI [48853221124](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48853221124)
+      passed Linux, Windows and badge publication. The last published release
+      [v0.15.28](https://github.com/marcelpetrick/QtScrobbler/releases/tag/v0.15.28)
+      points to `44c3a88`, has all six expected assets, and passed Release
+      [48833777817](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48833777817).
+- [x] Audit the 21 tracked Markdown files, local paths and anchors. Render the
+      architecture Mermaid diagram with Mermaid CLI 12.2.0 and Chromium.
+      Verify all 13 live README badges, including 99.49% lines, 99.06% branches
+      and 81.13% mutation. Repair two Ubuntu archive links and verify the
+      replacements return HTTP 200. Keep the README, contribution rules and
+      licenses in the root. The remaining project docs use `documents/`.
+      The documentation/Doxygen stage passed, and the isolated `--quick`
+      gate at client 0.15.30 passed all 29 CTests on Qt 6.12.1.
+- [x] Protect `main` against force pushes and deletion, including for admins.
+      GitHub's branch-protection API confirms both restrictions. The existing
+      direct-push workflow still uses the local pre-push gate and main CI.
+- [ ] Qualify the dependency updates, including the two open Dependabot PRs,
+      refresh Dependabot configuration, and verify exact candidate CI, release
+      and badge results. The usual private toolchain is absent. The isolated
+      provisioning log is in `~/.cache/qs-maint-dec22.UGh9WP/provision.log`.
 
 ## December 11 maintenance cycle
 

@@ -1,7 +1,5 @@
 # QtScrobbler
 
-Import your portable player's listening history, review the tracks, and scrobble them from a Qt desktop app or the command line.
-
 [![CI](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml)
 [![Release pipeline](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/release.yml/badge.svg)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/release.yml)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/QtScrobbler?sort=semver)](https://github.com/marcelpetrick/QtScrobbler/releases)
@@ -15,6 +13,8 @@ Import your portable player's listening history, review the tracks, and scrobble
 [![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FQtScrobbler%2Fbadges%2Fmutation-score.json)](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain)
 [![Tests: Qt Test](https://img.shields.io/badge/tests-Qt_Test-41cd52.svg)](tests/CMakeLists.txt)
 [![Code style: clang-format](https://img.shields.io/badge/code%20style-clang--format-4c566a.svg)](.clang-format)
+
+Import your portable player's listening history, review the tracks, and scrobble them from a Qt desktop app or the command line.
 
 ![QtScrobbler displaying three imported example tracks on Qt 6.12](documents/images/qtscrobbler.png)
 
@@ -34,8 +34,8 @@ The screenshot comes from the running application after importing the
 [fictional example log](examples/README.md). Recreate it with
 `tools/capture_screenshot.sh /path/to/build`; the capture uses temporary settings and a log copy.
 
-The quality badges show the measured results for the current `main` commit
-after its Linux and Windows jobs pass. Each CI run retains the underlying
+The quality badges show measurements from the latest passing `main` CI run.
+They refresh after both the Linux and Windows jobs pass. Each run retains the underlying
 coverage and mutation reports. [Main CI](https://github.com/marcelpetrick/QtScrobbler/actions/workflows/ci.yml?query=branch%3Amain) · [Historical results](documents/QUALITY.md#measured-results)
 
 [Build and dependencies](documents/DEPENDENCIES.md) ·
