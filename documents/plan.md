@@ -31,6 +31,12 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
 - [x] Protect `main` against force pushes and deletion, including for admins.
       GitHub's branch-protection API confirms both restrictions. The existing
       direct-push workflow still uses the local pre-push gate and main CI.
+- [x] Verify enabled Dependabot alerts and automatic security fixes via the
+      GitHub API. Automations were unpaused and both Dependabot and CodeQL
+      reported zero open alerts. Validate the weekly configuration with the
+      SchemaStore Dependabot v2 schema. Routine minor/patch updates now share
+      a PR per ecosystem, with separate major and security updates. The
+      isolated `--quick` gate at client 0.15.31 passed all 29 CTests.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated

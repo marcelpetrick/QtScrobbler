@@ -4,9 +4,19 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 2
+    groups:
+      actions-nonbreaking:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 2
+    groups:
+      python-nonbreaking:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]

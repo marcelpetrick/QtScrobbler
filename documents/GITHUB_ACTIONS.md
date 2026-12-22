@@ -79,9 +79,16 @@ resolved by Ubuntu apt; the remaining environment lock work is tracked in
 
 Dependabot alerts and automatic security-update pull requests are enabled in the
 repository settings. [Dependabot configuration](../.github/dependabot.yml)
-also requests weekly version checks for the Python pins and GitHub Actions.
-Review changes to native SDKs, distribution packages and checksum-pinned tools
-through the [dependency inventory](DEPENDENCIES.md).
+requests weekly version checks for the Python pins and GitHub Actions. Each
+ecosystem groups minor and patch version updates to share a CI run. Major
+version and security updates get separate pull requests. The two-open-PR limit
+per ecosystem applies to version updates.
+
+GitHub generates Action vulnerability alerts for version tags. This project
+keeps full commit SHA pins for reproducible and secure Action execution, so
+review upstream Action advisories and releases alongside Dependabot updates.
+Review native SDKs, distribution packages and checksum-pinned tools through
+the [dependency inventory](DEPENDENCIES.md).
 
 [Dependency Review](../.github/workflows/dependency-review.yml) checks dependency
 changes in pull requests targeting main. GitHub-managed CodeQL scans C/C++,
