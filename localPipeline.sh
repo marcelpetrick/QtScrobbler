@@ -30,8 +30,8 @@ BASELINE=false
 FORCE_FULL=false
 # The 80% goal (owner decision 2026-11-26, was 95%) is reached: tests proven
 # against their mutants raised the score from 77.93% (0.15.3) past 80%, so
-# the ratchet can enforce a higher baseline. Coverage requires 99% lines and 99% branches.
-MUTATION_MINIMUM=80.5
+# the ratchet now enforces the goal. Coverage requires 99% lines and 99% branches.
+MUTATION_MINIMUM=80
 
 # Detail strings
 QT6_DETAILS=""

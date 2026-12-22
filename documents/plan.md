@@ -60,12 +60,11 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       The exact starting commit measured 2735/2749 and 1056/1066 with the
       same LLVM 20.1.8, source scope and denominator. Remaining outcomes
       include defensive Qt and parser states, a sorted-list loop exit, and
-      the older Qt reply backend overflow fallback.
-- [x] Raise the native mutation ratchet from 80% to 80.5%. The comparable
-      starting CI campaign killed **1406/1733 mutants (81.13%)**. The ratchet
-      keeps a margin below the recent measured range while enforcing more
-      than the 80% goal. All 13 offline pipeline contracts pass, including the
-      assertion on the exact new argument.
+      the final network reply overflow fallback.
+- [x] Keep the native mutation ratchet at 80% by owner decision. The comparable
+      starting CI campaign killed **1406/1733 mutants (81.13%)**. A local
+      increase to 80.5% passed the 13 offline pipeline contracts, then was
+      withdrawn at the owner's request. Further mutation targets are deferred.
       The candidate still needs a fresh complete native campaign.
 - [x] Review the public GitHub About description and all ten topics against
       the implemented desktop, CLI, parser, service and testing features.
