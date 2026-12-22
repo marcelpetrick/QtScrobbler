@@ -84,6 +84,16 @@ class CoverageToolsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected LLVM coverage diagnostics"):
             COVERAGE.mismatch_count({"stdout": warning, "stderr": "warning: profile is out of date"})
 
+    def test_qt_translation_symbol_uses_exact_identifier_lengths(self):
+        suffix = "2trEPKcS1_i"
+        for scope in ("6Widget", "3app6Widget", "9Widget2Qt"):
+            with self.subTest(scope=scope):
+                self.assertTrue(COVERAGE.is_qt_translation_symbol(f"_ZN{scope}{suffix}"))
+        for scope in ("", "06Widget", "5Widget", "7Widget", "3appWidget", "4app-", "6Wïdget"):
+            with self.subTest(scope=scope):
+                self.assertFalse(COVERAGE.is_qt_translation_symbol(f"_ZN{scope}{suffix}"))
+        self.assertFalse(COVERAGE.is_qt_translation_symbol("_ZN6Widget5valueEv"))
+
     def test_identifies_covered_inline_duplicate_and_qt_macro_placeholder(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(COVERAGE, "ROOT", Path(temp)):
             path = Path(temp) / "src/widget.h"

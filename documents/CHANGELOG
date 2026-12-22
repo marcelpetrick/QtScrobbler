@@ -1,8 +1,8 @@
-* version 0.15.40 (2026-12-22)
+* version 0.15.41 (2026-12-22)
 - Test preservation of iPod play history when decompression fails and rejection
   of stale metadata completions during progress.
-- Verify LLVM coverage mapping diagnostics while retaining the original line
-  and branch measurements.
+- Verify LLVM coverage mapping diagnostics with bounded Qt symbol parsing
+  while retaining the original line and branch measurements.
 - Update the pinned Python tools, CMake, Cppcheck and GitHub release publisher.
 - Remove the Windows packaging and artifact extraction diagnostics while
   keeping the release checksum checks.

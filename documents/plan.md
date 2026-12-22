@@ -94,15 +94,24 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       4.5.2 and Cppcheck 2.23.0 installs, complete static analyzer diagnostic,
       formatter dry run, documentation/Doxygen and actionlint 1.7.12 passed.
       Keep Mull 0.39.1 while further mutation work is deferred.
-- [ ] Qualify the staged 0.15.40 release candidate and verify the pushed
-      commit, exact CI jobs, badges and refreshed Dependabot state. The
-      detached complete command is `./localPipeline.sh --noRun --noOpen`
-      with new reports under `~/.cache/qs-maint-dec22.UGh9WP/candidate-01540/`.
-      Read `candidate-01540/log` for the tested tree and final exit status.
-      The 0.15.39 diagnostic run was stopped during the build after the
-      coverage review corrected how the report describes LLVM exports. The
-      private provisioning logs are `provision.log` and `provision-current.log`
-      in the same maintenance directory.
+- [x] Qualify the exact 0.15.40 tree with the complete
+      `./localPipeline.sh --noRun --noOpen` gate. All mandatory stages
+      passed, including 29 CTests, sanitizers, coverage, native mutation and
+      extracted-package checks. The measured result was **2739/2749 lines
+      (99.64%)**, **1060/1066 branches (99.44%)** and **1408/1733
+      assertion-killed mutants (81.25%)** at the retained 80% gate.
+      The same tree was committed as `b1f4784` and pushed to `main`.
+      Dependabot closed #13 and #14 automatically and reported zero open
+      alerts. GitHub accepted the grouped update config.
+- [ ] Confirm the CodeQL fix and exact candidate CI, badges and alert state.
+      CodeQL [alert #1](https://github.com/marcelpetrick/QtScrobbler/security/code-scanning/1)
+      flagged the Qt symbol pattern in `b1f4784`. Parse the length-prefixed
+      C++ identifiers in one pass and test valid and malformed symbols.
+      Run the complete gate on 0.15.41 in
+      `~/.cache/qs-maint-dec22.UGh9WP/candidate-01541/`. Wait for main CI
+      [51170846682](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51170846682)
+      before pushing. The 0.15.40 gate remains in `candidate-01540/` alongside
+      the private provisioning logs `provision.log` and `provision-current.log`.
 - [ ] Resolve the Qt advisory before publication. Qt 6.12.1 remains the
       newest official binary SDK. It ships the Qt GUI font-loading issue
       CVE-2026-124650 in both bundled packages. Qt supplies a source patch

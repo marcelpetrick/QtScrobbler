@@ -80,8 +80,35 @@ def mapping_denominators(export: dict) -> dict:
     return denominators
 
 
+def is_qt_translation_symbol(name: str) -> bool:
+    prefix = "_ZN"
+    suffix = "2trEPKcS1_i"
+    if not name.startswith(prefix) or not name.endswith(suffix):
+        return False
+    scope = name[len(prefix):-len(suffix)]
+    if not scope:
+        return False
+
+    # Itanium C++ symbols encode each class or namespace as length + identifier.
+    max_length_digits = len(str(len(scope)))
+    position = 0
+    while position < len(scope):
+        length_start = position
+        while position < len(scope) and "0" <= scope[position] <= "9":
+            position += 1
+        length = scope[length_start:position]
+        if not length or length.startswith("0") or len(length) > max_length_digits:
+            return False
+        end = position + int(length)
+        identifier = scope[position:end]
+        if end > len(scope) or not identifier.isascii() or not identifier.isidentifier():
+            return False
+        position = end
+    return True
+
+
 def is_qt_translation_placeholder(function: dict) -> bool:
-    if (not re.fullmatch(r"_ZN(?:[0-9]+[A-Za-z_][A-Za-z_0-9]*)+2trEPKcS1_i", function["name"])
+    if (not is_qt_translation_symbol(function["name"])
             or len(function["regions"]) != 1 or len(function["filenames"]) != 1 or function["branches"]):
         return False
     filename = Path(function["filenames"][0]).resolve()
