@@ -6,12 +6,21 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include <limits>
+#include <utility>
 
 #include "parse-ipod.h"
+
+#ifdef QTSCROBBLER_TEST_ZLIB_INIT_FAILURE
+#include <zlib.h>
+#endif
 
 namespace {
 constexpr quint32 AppleEpoch = 2082844800U;
 constexpr quint32 TrackTime = 1700000000U;
+
+#ifdef QTSCROBBLER_TEST_ZLIB_INIT_FAILURE
+bool failNextInflateInit = false;
+#endif
 
 void append32(QByteArray& data, quint32 value) {
     QDataStream stream(&data, QIODevice::WriteOnly | QIODevice::Append);
@@ -102,11 +111,60 @@ bool writeFixture(const QString& directory, const QByteArray& db, const QByteArr
 }
 }  // namespace
 
+#ifdef QTSCROBBLER_TEST_ZLIB_INIT_FAILURE
+extern "C" int __real_inflateInit_(z_streamp stream, const char* version, int streamSize);
+
+extern "C" int __wrap_inflateInit_(z_streamp stream, const char* version, int streamSize) {
+    if (std::exchange(failNextInflateInit, false)) return Z_MEM_ERROR;
+    return __real_inflateInit_(stream, version, streamSize);
+}
+#endif
+
 class ParseIpodTest : public QObject {
     Q_OBJECT
 
    private slots:
     void init() { QTest::failOnWarning(QRegularExpression(".*")); }
+
+#ifdef QTSCROBBLER_TEST_ZLIB_INIT_FAILURE
+    void decompressorInitializationFailurePreservesPlayCounts() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto counts = playCounts({1});
+        QVERIFY(writeFixture(directory.path(), database(payload({track()}), true), counts, true));
+
+        Parse_Ipod parser;
+        QSignalSpy opened(&parser, &Parse::open_finished);
+        QSignalSpy cleared(&parser, &Parse::clear_finished);
+        QList<scrob_entry> entries;
+        connect(&parser, &Parse::entry, this, [&](scrob_entry item) { entries.append(item); });
+        QVERIFY(opened.isValid() && cleared.isValid());
+
+        failNextInflateInit = true;
+        parser.open(directory.path(), 0);
+        QVERIFY(!std::exchange(failNextInflateInit, false));
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(opened.first().at(0).toBool(), false);
+        QCOMPARE(opened.first().at(1).toString(), "Parsing failed - unable to initialize iTunesCDB decompression");
+        QCOMPARE(entries.size(), 0);
+
+        parser.clear();
+        QCOMPARE(cleared.size(), 1);
+        QCOMPARE(cleared.first().at(0).toBool(), false);
+        QCOMPARE(cleared.first().at(1).toString(), "Asked to clear without successfully parsing");
+        QFile savedCounts(directory.filePath("iPod_Control/iTunes/Play Counts"));
+        QVERIFY(savedCounts.open(QIODevice::ReadOnly));
+        QCOMPARE(savedCounts.readAll(), counts);
+        savedCounts.close();
+
+        parser.open(directory.path(), 0);
+        QCOMPARE(opened.size(), 2);
+        QCOMPARE(opened.last().at(0).toBool(), true);
+        QCOMPARE(opened.last().at(1).toString(), "Successfully parsed iTunesDB");
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().title, "Demo Title");
+    }
+#endif
 
     void repeatedFormatChanges() {
         QTemporaryDir plainDirectory;

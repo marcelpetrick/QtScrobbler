@@ -49,6 +49,18 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       without the warning. Keep strict artifact digest verification and
       extract only the Windows ZIP and its checksum. All 7 release workflow
       contracts pass, including missing, unexpected and duplicate ZIP members.
+- [x] Add offline tests for iPod decompressor initialization failure and
+      stale or duplicate metadata completions during synchronous progress.
+      The iPod test verifies the exact error, unchanged Play Counts and a
+      successful retry. The metadata test checks request and signal counts,
+      stored durations and the cache. Focused offline CTests passed, including
+      three consecutive Scrobble suite runs.
+      `tools/run_coverage.py --jobs 4` passed on the test snapshot with
+      **2739/2749 lines (99.64%)** and **1060/1066 branches (99.44%)**.
+      The exact starting commit measured 2735/2749 and 1056/1066 with the
+      same LLVM 20.1.8, source scope and denominator. Remaining outcomes
+      include defensive Qt and parser states, a sorted-list loop exit, and
+      the older Qt reply backend overflow fallback.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated

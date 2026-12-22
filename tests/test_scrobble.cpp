@@ -564,6 +564,47 @@ class ScrobbleTest : public QObject {
         QCOMPARE(service.requests.size(), 0);
     }
 
+    void synchronousLengthDuringProgressIgnoresStaleCompletions() {
+        LocalService service;
+        QVERIFY(service.listen());
+        service.submissionReply = "<lfm status=\"ok\"><track><duration>235000</duration></track></lfm>";
+        QNetworkProxy::setApplicationProxy(
+            QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", service.server.serverPort()));
+        Scrobble scrobble;
+        QSignalSpy requested(&scrobble, &Scrobble::missing_times_get);
+        QSignalSpy progress(&scrobble, &Scrobble::missing_times_progress);
+        QSignalSpy finished(&scrobble, &Scrobble::missing_times_finished);
+        connect(&scrobble, &Scrobble::missing_times_progress, &scrobble, [&](int remaining) {
+            QCOMPARE(remaining, 1);
+            QCOMPARE(scrobble.get_track(0).length, 235);
+            QVERIFY(QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 0, true, 99, 0));
+            QCOMPARE(scrobble.get_track(0).length, 235);
+            QCOMPARE(scrobble.get_track(1).length, 0);
+            QCOMPARE(finished.count(), 0);
+
+            QVERIFY(
+                QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 1, true, 215, 0));
+            QCOMPARE(finished.count(), 1);
+        });
+        QTemporaryDir directory;
+        QVERIFY(loadTracks(scrobble, directory.path(),
+                           {{"Artist", "First", 0, 1700000000}, {"Artist", "Second", 0, 1700000100}}));
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QVERIFY(QMetaObject::invokeMethod(&scrobble, "updated_track_length", Qt::DirectConnection, 1, true, 99, 0));
+        QCOMPARE(progress.count(), 1);
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(requested.count(), 1);
+        QCOMPARE(requested.first().at(0).toInt(), 0);
+        QCOMPARE(service.requests.size(), 1);
+        QVERIFY(service.requests.first().contains("track=First"));
+        QCOMPARE(scrobble.get_track(0).length, 235);
+        QCOMPARE(scrobble.get_track(1).length, 215);
+        DBCache cache;
+        QVERIFY(cache.init());
+        QCOMPARE(cache.get_track_length("Artist", "First"), 235);
+        QCOMPARE(cache.get_track_length("Artist", "Second"), 215);
+    }
+
     void submissionWaitsForMetadata() {
         LocalService service;
         QVERIFY(service.listen());

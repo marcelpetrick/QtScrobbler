@@ -18,6 +18,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 # Qt6
 find_package(Qt6 6.12 REQUIRED COMPONENTS Core Network Sql Xml Widgets)
+find_package(ZLIB 1.4 EXACT REQUIRED)
 
 # Explicit selection keeps device code in the required quality denominator.
 option(QTSCROBBLER_MTP "Build the Linux libmtp adapter" ON)

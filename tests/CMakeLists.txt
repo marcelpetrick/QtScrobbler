@@ -16,6 +16,12 @@ target_link_libraries(test_gui PRIVATE scrobble_gui)
 target_sources(test_gui PRIVATE "${QTSCROBBLER_RESOURCE_FILE}")
 add_dependencies(test_gui translations_qm)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(test_parse_ipod PRIVATE QTSCROBBLER_TEST_ZLIB_INIT_FAILURE)
+    target_link_libraries(test_parse_ipod PRIVATE ZLIB::ZLIB)
+    target_link_options(test_parse_ipod PRIVATE "LINKER:--wrap=inflateInit_")
+endif()
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME pipeline_contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_pipeline.py")
 set_tests_properties(pipeline_contract PROPERTIES TIMEOUT 40)
