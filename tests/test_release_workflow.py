@@ -13,6 +13,8 @@ import re
 import subprocess
 import tempfile
 import unittest
+import warnings
+from zipfile import ZipFile
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/release.yml"
 
@@ -92,6 +94,35 @@ class ReleaseWorkflowChecksumTest(unittest.TestCase):
         expected = f"{hashlib.sha256(b'zip bytes').hexdigest()}  {package.name}\n"
         self.assertEqual(Path(f"{package}.sha256").read_text(), expected)
         self.verify_like_a_user(package)
+
+    def test_windows_artifact_extracts_only_the_expected_files(self):
+        steps = self.text.split("      - name: Download the Windows package\n", 1)[1]
+        download = steps.split("      - name:", 1)[0]
+        self.assertIn("skip-decompress: true", download)
+        self.assertIn("digest-mismatch: error", download)
+        extract = step_script(self.text, "Extract the Windows release files")
+        artifact_dir = self.root / "artifact"
+        artifact_dir.mkdir()
+        package = "qtscrobbler-9.9.9-windows-x86_64.zip"
+        data = b"windows package"
+        checksum = f"{hashlib.sha256(data).hexdigest()}  {package}\n".encode()
+        expected = [(package, data), (package + ".sha256", checksum)]
+        for entries in (expected[:1], expected + [("unrelated.txt", b"unexpected")], expected + expected[:1], expected):
+            with self.subTest(entries=[name for name, _ in entries]):
+                # The raw adapter uses the HTTP Content-Disposition filename, if present.
+                with warnings.catch_warnings(), ZipFile(artifact_dir / "artifact", "w") as archive:
+                    warnings.filterwarnings("ignore", message="Duplicate name:", category=UserWarning)
+                    for name, payload in entries:
+                        archive.writestr(name, payload)
+                env = {"ARTIFACT_DIR": str(artifact_dir), "WINDOWS_ZIP": package}
+                if entries != expected:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        self.run_bash(extract, self.root, **env)
+                    self.assertEqual(list(self.dist.iterdir()), [])
+                else:
+                    self.run_bash(extract, self.root, **env)
+                    self.assertEqual({path.name: path.read_bytes() for path in self.dist.iterdir()}, dict(expected))
+                    self.verify_like_a_user(self.dist / package)
 
     def test_test_summaries_accept_both_ctest_formats(self):
         # v0.15.0's first release run stopped because CTest 4.5 drops ", 0 tests failed".

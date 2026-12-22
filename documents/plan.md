@@ -43,6 +43,12 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       does not need those DLLs. The packaging script passes Bash syntax and
       ShellCheck, and all 6 release workflow contracts pass locally.
       The isolated `--quick` gate at client 0.15.32 passed all 29 CTests.
+- [ ] Confirm the release artifact warning is gone on GitHub Actions. The
+      pinned download action's extraction path reproduced Node's DEP0005 on
+      an offline ZIP fixture. Raw mode received the same bytes and SHA-256
+      without the warning. Keep strict artifact digest verification and
+      extract only the Windows ZIP and its checksum. All 7 release workflow
+      contracts pass, including missing, unexpected and duplicate ZIP members.
 - [ ] Qualify the dependency updates, including the two open Dependabot PRs,
       refresh Dependabot configuration, and verify exact candidate CI, release
       and badge results. The usual private toolchain is absent. The isolated
