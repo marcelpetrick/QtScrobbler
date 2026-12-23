@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PipelineTests(unittest.TestCase):
-    def run_pipeline(self, *, cli_status=0, ctest_status=0, metadata=True, hang=False, full=False, fail_stage=None, unfinished=False, catalogs=True, native_environment=True, support_artifacts=False):
+    def run_pipeline(self, *, cli_status=0, ctest_status=0, metadata=True, hang=False, full=False,
+                     fail_stage=None, unfinished=False, catalogs=True, native_environment=True,
+                     support_artifacts=False, relative_reports=False, missing_junit=None, blocked_report=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             fixture = root / "source"
@@ -64,6 +66,7 @@ class PipelineTests(unittest.TestCase):
                 + ("if any('sanitizers' in a for a in sys.argv): sys.exit(1)\n" if fail_stage == "Sanitizers" else "")
                 + f"build=Path({str(build)!r})\nbuild.mkdir(exist_ok=True)\n"
                 + ('(build/"CTestTestfile.cmake").touch()\n' if metadata else "")
+                + (f"Path({str(reports / blocked_report)!r}).mkdir(exist_ok=True)\n" if blocked_report else "")
                 + f"cli={('sleep 30' if hang else 'echo usage; exit ' + str(cli_status))!r}\n"
                 'for name, body in [("scrobbler", cli), ("qtscrob", "exit 0")]:\n'
                 ' p=build/name; p.write_text("#!/bin/sh\\n" + body + "\\n"); p.chmod(0o755)\n'
@@ -71,9 +74,13 @@ class PipelineTests(unittest.TestCase):
             )
             executable(
                 "ctest",
-                "import sys\n"
+                "import sys\nfrom pathlib import Path\n"
+                'if "--version" in sys.argv: print("ctest version test"); sys.exit(0)\n'
                 'assert "--no-tests=error" in sys.argv\n'
-                'assert "--output-junit" in sys.argv\n'
+                'report = Path(sys.argv[sys.argv.index("--output-junit") + 1])\n'
+                'if not report.is_absolute(): report = Path(sys.argv[sys.argv.index("--test-dir") + 1]) / report\n'
+                f'if report.name != {missing_junit!r}:\n'
+                ' report.write_text(\'<testsuite tests="1"><testcase name="fixture"/></testsuite>\\n\')\n'
                 f"sys.exit({ctest_status})\n",
             )
             environment = os.environ.copy()
@@ -96,12 +103,12 @@ class PipelineTests(unittest.TestCase):
                     artifact.touch()
                     environment[f"QTSCROBBLER_MULL_CALLFIX_{suffix}"] = str(artifact)
             arguments = ["bash", str(fixture / "localPipeline.sh"), "--noRun", "--noOpen",
-                         "--report-dir", str(reports)]
+                         "--report-dir", reports.name if relative_reports else str(reports)]
             if not full:
                 arguments.append("--quick")
             result = subprocess.run(
                 arguments,
-                env=environment, text=True, stdout=subprocess.PIPE,
+                cwd=root, env=environment, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, timeout=15, check=False,
             )
             self.assertTrue((reports / "cmake_build.log").exists(), result.stdout)
@@ -140,6 +147,31 @@ class PipelineTests(unittest.TestCase):
         result = self.run_pipeline()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertRegex(result.stdout, r"Unit Tests\s+: PASS")
+        smoke = next(call for call in result.tool_calls if "--help" in call)
+        self.assertTrue(any("run_offline.py" in argument for argument in smoke))
+
+    def test_relative_report_directory_receives_both_ctest_reports(self):
+        result = self.run_pipeline(full=True, relative_reports=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertRegex(result.stdout, r"Unit Tests\s+: PASS")
+        self.assertRegex(result.stdout, r"Sanitizers\s+: PASS")
+
+    def test_successful_ctest_without_junit_fails(self):
+        for report, stage in (("junit.xml", "Unit Tests"), ("sanitizers-junit.xml", "Sanitizers")):
+            with self.subTest(report=report):
+                result = self.run_pipeline(full=True, missing_junit=report)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("Missing or empty report:", result.stdout)
+                self.assertRegex(result.stdout, rf"{stage}\s+: FAIL")
+
+    def test_report_write_failures_are_fatal(self):
+        result = self.run_pipeline(blocked_report="ctest.log")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertRegex(result.stdout, r"Unit Tests\s+: FAIL")
+        result = self.run_pipeline(blocked_report="summary.txt")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Unable to write the pipeline summary", result.stdout)
+        self.assertNotIn("Pipeline completed successfully", result.stdout)
 
     def test_full_gate_runs_each_stage_and_propagates_failures(self):
         result = self.run_pipeline(full=True)

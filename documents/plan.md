@@ -107,11 +107,29 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       CodeQL [alert #1](https://github.com/marcelpetrick/QtScrobbler/security/code-scanning/1)
       flagged the Qt symbol pattern in `b1f4784`. Parse the length-prefixed
       C++ identifiers in one pass and test valid and malformed symbols.
+      CodeQL CLI 2.27.7 ran the same 45 default Python queries as Actions on
+      the exact parser-fix tree and reported zero alerts. Its coverage audit
+      retained the same 157 diagnostic records and production counts.
       Run the complete gate on 0.15.41 in
       `~/.cache/qs-maint-dec22.UGh9WP/candidate-01541/`. Wait for main CI
       [51170846682](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51170846682)
       before pushing. The 0.15.40 gate remains in `candidate-01540/` alongside
       the private provisioning logs `provision.log` and `provision-current.log`.
+- [x] Recheck the local pipeline and all three workflows. All six Actions
+      still match their upstream stable release tags and exact commit SHAs.
+      Actionlint 1.7.12 passed. The 0.15.40 Windows job passed 11 CTests and
+      package smoke tests with no DXC warning.
+- [ ] Qualify the 0.15.42 pipeline report fix. CTest 4.5.2 writes a relative
+      JUnit filename beneath the build directory, which omitted it from the
+      CI upload. Resolve the requested report directory before starting
+      CTest. Require both JUnit outputs, fail on log and summary write
+      errors, and run CLI help through the offline wrapper. Bash syntax,
+      ShellCheck and all 16 offline pipeline contracts pass. The complete
+      gate uses relative `--report-dir ../reports` and retains evidence in
+      `~/.cache/qs-maint-dec22.UGh9WP/candidate-01542/`.
+- [ ] Generate and validate the SPDX 2.3 source and build SBOM for the final
+      tree. Include the native resolutions, Python locks and immutable
+      workflow pins. Record the platform coverage and validation results.
 - [ ] Resolve the Qt advisory before publication. Qt 6.12.1 remains the
       newest official binary SDK. It ships the Qt GUI font-loading issue
       CVE-2026-124650 in both bundled packages. Qt supplies a source patch

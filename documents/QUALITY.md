@@ -89,6 +89,11 @@ export TMPDIR="$run_dir/tmp" QTSCROBBLER_BUILD_DIR="$run_dir/build"
 QTSCROBBLER_JOBS=4 ./localPipeline.sh --noRun --noOpen --report-dir "$run_dir/reports"
 ```
 
+The pipeline resolves the report directory before invoking CTest. Both the
+normal and sanitizer stages require their JUnit reports there. A log or
+summary write failure fails the gate. The CLI smoke test uses the same
+offline namespaces as CTest.
+
 The default gate requires separate 99% raw line and 99% raw branch thresholds and the current
 80% native mutation ratchet, alongside every other mandatory stage. The mutation
 goal is 80% proven assertion kills. `--quick` runs the explicit

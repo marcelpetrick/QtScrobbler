@@ -64,9 +64,16 @@ mark_result() {
 
 run_with_log() {
     local log_path="$1"; shift
-    mkdir -p "${PIPELINE_LOG_DIR}"
+    mkdir -p "${PIPELINE_LOG_DIR}" || return 1
+    # pipefail propagates a failure in either the command or tee.
     "$@" 2>&1 | tee "${log_path}"
-    return "${PIPESTATUS[0]}"
+}
+
+require_report() {
+    if [[ ! -s "$1" ]]; then
+        error "  Missing or empty report: $1"
+        return 1
+    fi
 }
 
 print_summary() {
@@ -84,8 +91,8 @@ Usage: ./localPipeline.sh [--noRun] [--noOpen] [--report-dir PATH] [--quick|--ba
 Local build and quality pipeline for QtScrobbler (Qt 6, Linux).
 
 Stages:
-  1.  Qt 6 check          — verify Qt >= 6.x via qmake
-  2.  Build tools         — cmake, g++, pkg-config (libmtp optional)
+  1.  Qt 6 check          — verify Qt >= 6.12 via qmake
+  2.  Build tools         — CMake, CTest, g++, pkg-config and libmtp
   3.  CMake configure     — cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
   4.  CMake build         — cmake --build build --parallel ${JOBS}
                             (compiles translations, lib, GUI and CLI in one pass)
@@ -165,18 +172,17 @@ check_qt6() {
 
 check_build_tools() {
     log "Stage 2 — Checking required build tools..."
-    log "  Parallel compile jobs: ${JOBS} (from nproc)"
+    log "  Parallel compile jobs: ${JOBS}"
 
     local missing=()
 
-    for tool in cmake g++ pkg-config; do
-        if command -v "${tool}" >/dev/null 2>&1; then
-            local ver
-            ver="$("${tool}" --version 2>&1 | head -1)"
-            log "  ${tool}: ${ver}"
+    for tool in cmake ctest g++ pkg-config; do
+        local ver
+        if ver="$("${tool}" --version 2>&1)"; then
+            log "  ${tool}: ${ver%%$'\n'*}"
         else
             missing+=("${tool}")
-            error "  ${tool}: NOT FOUND"
+            error "  ${tool}: version check failed — ${ver}"
         fi
     done
 
@@ -185,7 +191,8 @@ check_build_tools() {
         mtp_ver="$(pkg-config --modversion libmtp 2>/dev/null)"
         log "  libmtp: ${mtp_ver} — MTP device support will be compiled"
     else
-        warn "  libmtp: not found — MTP device support will be excluded"
+        missing+=(libmtp)
+        error "  libmtp: not found — the Linux build requires MTP support"
     fi
 
     if [[ "${#missing[@]}" -gt 0 ]]; then
@@ -193,7 +200,7 @@ check_build_tools() {
         return 1
     fi
 
-    TOOLS_DETAILS="cmake, g++, pkg-config present; ${JOBS} compile jobs"
+    TOOLS_DETAILS="cmake, ctest, g++, pkg-config and libmtp present; ${JOBS} compile jobs"
     return 0
 }
 
@@ -304,7 +311,7 @@ smoke_test_cli() {
 
     local log_path="${PIPELINE_LOG_DIR}/cli_smoke.log"
     # The CLI spins a Qt event loop; protect with a 5-second timeout.
-    if timeout 5 "${binary}" --help > "${log_path}" 2>&1; then
+    if python3 "${ROOT_DIR}/tools/run_offline.py" -- timeout 5 "${binary}" --help > "${log_path}" 2>&1; then
         CLI_SMOKE_DETAILS="--help exited 0 — usage text printed"
         log "  ${CLI_SMOKE_DETAILS}"
         return 0
@@ -389,18 +396,20 @@ run_unit_tests() {
     # Check for CTest tests registered in the build
     if [[ -f "${BUILD_DIR}/CTestTestfile.cmake" ]]; then
         local test_log="${PIPELINE_LOG_DIR}/ctest.log"
+        local junit_path="${PIPELINE_LOG_DIR}/junit.xml"
         log "  Running ctest in ${BUILD_DIR}..."
         if run_with_log "${test_log}" python3 "${ROOT_DIR}/tools/run_offline.py" -- ctest --test-dir "${BUILD_DIR}" --output-on-failure --no-tests=error \
-                --output-junit "${PIPELINE_LOG_DIR}/junit.xml" -j "${JOBS}"; then
+                --output-junit "${junit_path}" -j "${JOBS}"; then
+            require_report "${junit_path}" || return 1
             log "  All tests passed."
             return 0
         fi
-        error "  Some tests failed — see ${test_log}"
+        error "  CTest or report logging failed — see ${test_log}"
         return 1
     fi
 
     log "  No CTest suite found in build directory."
-    log "  → Add a src/tests/CMakeLists.txt with add_test() entries to enable unit testing."
+    log "  → Check the test registration in tests/CMakeLists.txt."
     return 1
 }
 
@@ -472,6 +481,7 @@ format_check() {
 # shellcheck disable=SC2329
 sanitizer_check() {
     local sanitizer_build="${BUILD_DIR}-sanitizers"
+    local junit_path="${PIPELINE_LOG_DIR}/sanitizers-junit.xml"
     cmake -S "${ROOT_DIR}" -B "${sanitizer_build}" -DCMAKE_BUILD_TYPE=Debug \
         -DCMAKE_PREFIX_PATH="${QTSCROBBLER_QT_PREFIX:-}" -DBUILD_TESTING=ON \
         -DQTSCROBBLER_MTP=ON -DQTSCROBBLER_SANITIZERS=ON \
@@ -479,7 +489,8 @@ sanitizer_check() {
     cmake --build "${sanitizer_build}" --parallel "${JOBS}" || return 1
     ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
         python3 "${ROOT_DIR}/tools/run_offline.py" -- ctest --test-dir "${sanitizer_build}" --output-on-failure --no-tests=error -j "${JOBS}" \
-        --output-junit "${PIPELINE_LOG_DIR}/sanitizers-junit.xml"
+        --output-junit "${junit_path}" || return 1
+    require_report "${junit_path}"
 }
 
 # Called from the quality_command callbacks below.
@@ -606,6 +617,7 @@ main() {
         return 2
     fi
     mkdir -p "${PIPELINE_LOG_DIR}" || return 1
+    PIPELINE_LOG_DIR="$(realpath -- "${PIPELINE_LOG_DIR}")" || return 1
 
     log "================================================"
     log " QtScrobbler v${APP_VERSION} — local pipeline"
@@ -745,7 +757,10 @@ main() {
         mark_result "Launch App" "SKIP" "GUI build not available"
     fi
 
-    # Final verdict
+    if ! printf '%s\n' "${SUMMARY_LINES[@]}" > "${PIPELINE_LOG_DIR}/summary.txt"; then
+        error "Unable to write the pipeline summary"
+        exit_code=1
+    fi
     if [[ "${exit_code}" -eq 0 ]]; then
         log "Pipeline completed successfully."
     else
@@ -753,7 +768,6 @@ main() {
     fi
 
     print_summary
-    printf '%s\n' "${SUMMARY_LINES[@]}" > "${PIPELINE_LOG_DIR}/summary.txt"
     exit "${exit_code}"
 }
 

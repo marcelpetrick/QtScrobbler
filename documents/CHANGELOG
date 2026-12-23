@@ -1,4 +1,4 @@
-* version 0.15.41 (2026-12-22)
+* version 0.15.42 (2026-12-22)
 - Test preservation of iPod play history when decompression fails and rejection
   of stale metadata completions during progress.
 - Verify LLVM coverage mapping diagnostics with bounded Qt symbol parsing
@@ -6,6 +6,8 @@
 - Update the pinned Python tools, CMake, Cppcheck and GitHub release publisher.
 - Remove the Windows packaging and artifact extraction diagnostics while
   keeping the release checksum checks.
+- Keep CTest reports in the requested directory and fail qualification if
+  mandatory test evidence cannot be saved.
 - Group routine Dependabot updates and clarify README badge reporting.
 
 * version 0.15.28 (2026-12-11)
