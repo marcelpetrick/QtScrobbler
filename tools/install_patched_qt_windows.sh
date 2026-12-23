@@ -82,7 +82,10 @@ MSYS2_ARG_CONV_EXCL='*' cmake -S "$source_win" -B "$build_win" -G Ninja \
     -DFEATURE_freetype=ON -DFEATURE_system_freetype=OFF \
     -DFEATURE_harfbuzz=ON -DFEATURE_system_harfbuzz=OFF \
     -DFEATURE_system_jpeg=OFF -DFEATURE_system_png=OFF -DFEATURE_system_pcre2=OFF -DFEATURE_system_zlib=OFF \
-    -DINPUT_openssl=no -DFEATURE_schannel=ON -DFEATURE_sql_sqlite=ON -DFEATURE_system_sqlite=OFF
+    -DINPUT_openssl=no -DFEATURE_schannel=ON \
+    -DFEATURE_sql_sqlite=ON -DFEATURE_system_sqlite=OFF \
+    -DFEATURE_sql_db2=OFF -DFEATURE_sql_ibase=OFF -DFEATURE_sql_mimer=OFF \
+    -DFEATURE_sql_mysql=OFF -DFEATURE_sql_oci=OFF -DFEATURE_sql_odbc=OFF -DFEATURE_sql_psql=OFF
 MSYS2_ARG_CONV_EXCL='*' cmake --build "$build_win" --parallel "$jobs"
 MSYS2_ARG_CONV_EXCL='*' cmake --install "$build_win"
 
@@ -99,6 +102,7 @@ test "$("$prefix/bin/qmake.exe" -query QT_VERSION | tr -d '\r')" = 6.12.1
 "$prefix/bin/lrelease.exe" -version 2>&1 | grep -F '6.12.1'
 test -s "$prefix/bin/windeployqt.exe"
 test -s "$prefix/lib/cmake/Qt6Test/Qt6TestConfig.cmake"
+test "$(printf '%s\n' "$prefix"/plugins/sqldrivers/*.dll)" = "$prefix/plugins/sqldrivers/qsqlite.dll"
 for runtime in Qt6Gui.dll Qt6Network.dll; do
     if cmp -s "$prefix/bin/$runtime" "$bootstrap_qt/bin/$runtime"; then
         echo "$runtime unexpectedly matches the unpatched SDK" >&2

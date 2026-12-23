@@ -35,13 +35,22 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       The other 28 sanitizer suites passed. An isolated rerun passed all 16
       contract cases in 38.33 seconds. The earlier test-only commit allows 90
       seconds for this suite and keeps its per-subprocess deadlines.
-- [ ] Qualify v0.15.44 with the complete offline gate and rebuild the AppImage
-      for that version. See `~/.cache/qs-secure-qt.LnQCCd/gate-0.15.44/log`
-      and `~/.cache/qs-secure-qt.LnQCCd/release-monitor-0.15.44.log`.
-      Preserve the 99% line, 99% branch and 80% mutation gates.
-- [ ] Push after the local gate passes and verify the actual Linux,
-      Windows and badge jobs on `main`. The last observed green baseline
-      is [CI 51240566784](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51240566784).
+- [x] Run the v0.15.44 complete offline gate and verify the AppImage.
+      All 29 normal, sanitizer and coverage CTest suites passed. LLVM measured
+      2739/2749 lines and 1060/1066 branches. Mull 0.39.2 assertion-killed
+      1409/1733 mutants (81.30%). The AppImage checksum and extracted GUI,
+      CLI and Qt library identities passed. Push `6bc9c04` to `main`.
+- [x] Diagnose the Windows build failure in
+      [CI 51372566603](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51372566603).
+      The runner's optional PostgreSQL SDK contains spaces in its include path.
+      MinGW windres fails while preprocessing Qt's unused PostgreSQL plugin.
+      QtScrobbler uses SQLite. Disable the other SQL drivers in the Windows
+      QtBase build and verify that the private SDK contains SQLite only.
+- [ ] Qualify v0.15.45 in a fresh complete local offline gate and the AppImage
+      check. The logs are `~/.cache/qs-secure-qt.LnQCCd/gate-0.15.45/log` and
+      `~/.cache/qs-secure-qt.LnQCCd/release-monitor-0.15.45.log`.
+- [ ] Push once both the local gate and the preceding main CI run finish.
+      Verify the actual Linux, Windows and badge jobs on `main`.
 - [ ] After CI passes on the exact release commit, verify the CHANGELOG
       entry, tag and monitor the release workflow and verify the downloaded
       checksums. The current published release is v0.15.28.

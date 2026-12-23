@@ -236,7 +236,8 @@ before extracting it with 7-Zip. The hashes equal the official `.sha256` sidecar
 were re-measured locally on 2026-11-24. In Git Bash, run
 `tools/install_patched_qt_windows.sh BOOTSTRAP_SDK QT_PREFIX BUILD_DIR` to build
 QtBase with CMake, Ninja and the matching MinGW 15.1.0 compiler. The bundle requires
-the rebuilt Schannel, Windows platform and SQLite plugins.
+the rebuilt Schannel and Windows platform plugins. SQLite is the sole database
+driver built for Windows, so optional client SDKs on the runner cannot affect it.
 `tools/install_zlib.py` builds the same pinned
 zlib 1.4 with that compiler (`CMAKE_GENERATOR="MinGW Makefiles"`); MinGW names the
 static archive `libzs.a`. `tools/build_windows_package.sh` builds with MTP disabled,
