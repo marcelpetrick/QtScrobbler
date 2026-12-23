@@ -11,6 +11,17 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## December 23 pipeline contract timing
+
+- [x] Diagnose the 40-second aggregate timeout for the 16-case Python
+      pipeline contract. The prototype quick run and the sanitizer lane
+      each timed out while all other 28 suites passed. The contract passed
+      in isolation in 38.33 seconds. Give the complete suite 90 seconds
+      under CTest. The individual subprocess deadlines and all assertions
+      remain in force in every native lane.
+- [ ] Rerun the complete offline gate on the Qt security release candidate
+      and retain the independent 99% line, 99% branch and 80% mutation gates.
+
 ## December 22 maintenance
 
 - [x] Start clean on `main` at `707939c`. Fetch and fast-forward from `origin`;

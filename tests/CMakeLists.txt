@@ -24,7 +24,9 @@ endif()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME pipeline_contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_pipeline.py")
-set_tests_properties(pipeline_contract PROPERTIES TIMEOUT 40)
+# Each simulated pipeline has its own deadline. Allow time for the full suite
+# when subprocess startup competes with the instrumented CTests.
+set_tests_properties(pipeline_contract PROPERTIES TIMEOUT 90)
 
 if(HAVE_LIBMTP)
     add_executable(test_parse_mtp test_parse_mtp.cpp)
