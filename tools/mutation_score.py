@@ -24,6 +24,9 @@ import sqlite3
 import sys
 
 
+MULL_VERSION = "0.39.2"
+SUPPORTED_REPORT_VERSIONS = {"0.39.1", MULL_VERSION}
+
 STATUSES = {
     0: "invalid", 1: "failed", 2: "survived", 3: "timeout", 4: "crashed",
     5: "abnormal_exit", 6: "dry_run", 7: "fail_fast", 8: "uncovered",
@@ -55,6 +58,7 @@ def summarize(reports: list[Path]) -> dict:
     mutants: dict[str, dict] = {}
     executions: Counter = Counter()
     errors: list[str] = []
+    campaign_version = None
     for report in reports:
         if not report.is_file():
             raise ValueError(f"missing report: {report}")
@@ -68,8 +72,12 @@ def summarize(reports: list[Path]) -> dict:
                     "SELECT value FROM information WHERE key = 'Mull Version'"
                 )
             }
-            if versions != {"0.39.1"}:
+            if len(versions) != 1 or not versions <= SUPPORTED_REPORT_VERSIONS:
                 raise ValueError(f"unsupported or missing Mull version in {report}: {versions}")
+            report_version = next(iter(versions))
+            if campaign_version is not None and report_version != campaign_version:
+                raise ValueError(f"mixed Mull report versions in campaign: {report}")
+            campaign_version = report_version
             rows = database.execute("SELECT * FROM mutant").fetchall()
             if not rows:
                 raise ValueError(f"empty mutation report: {report}")
@@ -112,7 +120,7 @@ def summarize(reports: list[Path]) -> dict:
     )
     return {
         "schema_version": 1,
-        "mull_version": "0.39.1",
+        "mull_version": campaign_version,
         "reports": [str(report.resolve()) for report in reports],
         "unique_mutants": len(mutants),
         "assertion_killed": killed,

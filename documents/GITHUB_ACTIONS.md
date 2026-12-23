@@ -134,10 +134,11 @@ The release workflow builds and packages the tagged source:
 4. Strip both Linux executables and package them with README, the GPLv2
    `LICENSE`/`COPYING`, documents and the fictional example log as a `.tar.gz`.
 5. Build `QtScrobbler-<version>-x86_64.AppImage` with `tools/build_appimage.sh`, using
-   the SHA-256-pinned linuxdeploy and linuxdeploy-plugin-qt. It bundles Qt 6.12 and its
-   plugins, including both desktop platform plugins (xcb and Wayland with its shell,
-   decoration and graphics integrations; `tools/build_appimage.sh` fails if one is
-   missing); the CLI is included as `usr/bin/scrobbler`. Each file gets a `.sha256`
+   the SHA-256-pinned linuxdeploy and linuxdeploy-plugin-qt. It bundles rebuilt
+   Qt 6.12.1, the XCB and Wayland desktop plugins, the XDG shell and the OpenSSL
+   backend. The script compares the Qt GUI and Network libraries in the extracted
+   AppImage to the patched build. The CLI is included as `usr/bin/scrobbler`.
+   Each file gets a `.sha256`
    that names the bare file, so `sha256sum -c` works next to the download.
 6. Verify every `.sha256` with `sha256sum -c` inside `dist/`. Extract the archive
    and run both `--help` entry points. Run the AppImage's `--help` under Xvfb
@@ -145,9 +146,9 @@ The release workflow builds and packages the tagged source:
 7. Write the release notes with `tools/release_notes.py`: the CHANGELOG entry, the
    checks that passed in the qualifying CI run (read from its `quality-reports`
    artifact; any non-PASS mandatory stage stops the release), the release build's
-   Linux and Windows test results and checksums for all three packages. Then
-   publish the AppImage, Linux tarball, Windows ZIP and their checksum files.
-   Download the published assets and verify all three checksums with
+   Linux and Windows test results and checksums for all release files. Publish
+   the AppImage, Linux tarball, Windows ZIP, corresponding QtBase source archive
+   and their checksum files. Download the published assets and verify all four checksums with
    `sha256sum -c`. The `release-logs` artifact includes the build and dependency
    reports.
    `tests/test_release_workflow.py` runs the workflow's own checksum commands

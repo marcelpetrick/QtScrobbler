@@ -57,6 +57,10 @@ passed. [GitHub releases](https://github.com/marcelpetrick/QtScrobbler/releases)
 - `qtscrobbler-<version>-windows-x86_64.zip` (Windows 10/11): unpack and run
   `qtscrob.exe` (GUI) or `scrobbler.exe` (CLI); bundles Qt 6.12 and the MinGW runtime.
 
+For the patched Qt 6.12.1 builds described in the [dependency inventory](documents/DEPENDENCIES.md),
+the AppImage and Windows ZIP are accompanied by the corresponding QtBase source.
+The Linux tarball uses the Qt libraries installed on your system.
+
 Verify a download alongside its `.sha256` file. On Linux, run
 `sha256sum -c <file>.sha256`. On Windows, compare the result of
 `Get-FileHash -Algorithm SHA256 <file>` in PowerShell with the hash in the checksum file.
@@ -89,7 +93,7 @@ python3 tools/install_mull_callfix.py --toolchain-prefix /path/to/native-tools -
 . /path/to/mull-callfix/env.sh
 python3 tools/install_zlib.py --prefix /path/to/zlib
 export ZLIB_ROOT=/path/to/zlib
-export QTSCROBBLER_QT_PREFIX=/path/to/Qt/6.12.1/gcc_64
+export QTSCROBBLER_QT_PREFIX=/path/to/patched-qt
 mkdir -p "$HOME/.cache"
 run_dir=$(mktemp -d "$HOME/.cache/qtscrobbler-gate.XXXXXX")
 mkdir "$run_dir/tmp"

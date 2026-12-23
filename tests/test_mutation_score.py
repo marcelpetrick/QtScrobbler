@@ -45,7 +45,7 @@ class MutationScoreTest(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
 
-    def report(self, name, rows, version="0.39.1"):
+    def report(self, name, rows, version="0.39.2"):
         path = self.root / name
         with closing(sqlite3.connect(path)) as database, database:
             database.execute("CREATE TABLE information (key TEXT, value TEXT)")
@@ -177,9 +177,18 @@ class MutationScoreTest(unittest.TestCase):
         result = SCORE.summarize([first, second])
         self.assertEqual(result["unique_mutants"], 2)
         self.assertEqual(result["assertion_killed"], 1)
+        self.assertEqual(result["mull_version"], "0.39.2")
         self.assertEqual(result["score_percent"], "50")
         self.assertTrue(SCORE.passes(result, Decimal("50")))
         self.assertFalse(SCORE.passes(result, Decimal("50.0000001")))
+
+    def test_historical_reports_remain_readable_without_mixing_campaign_versions(self):
+        rows = [("one", 1, 1, ASSERTION)]
+        historical = self.report("historical.sqlite", rows, "0.39.1")
+        current = self.report("current.sqlite", rows)
+        self.assertEqual(SCORE.summarize([historical])["mull_version"], "0.39.1")
+        with self.assertRaisesRegex(ValueError, "mixed Mull report versions"):
+            SCORE.summarize([historical, current])
 
     def test_timeout_crash_and_unexplained_failure_are_not_kills(self):
         report = self.report("outcomes.sqlite", [

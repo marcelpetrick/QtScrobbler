@@ -106,11 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     notes = [f"# QtScrobbler {args.version}", "", "## Changes", "", *changelog_entry(args.changelog, args.version), "",
              "## Downloads (x86-64)", "",
-             "- **AppImage** (Linux): self-contained, bundles Qt 6.12. `chmod +x` and run it; "
+             "- **AppImage** (Linux): bundles Qt 6.12.1 with the two upstream security fixes. `chmod +x` and run it; "
              "the CLI is inside as `usr/bin/scrobbler`.",
              "- **tar.gz** (Linux): stripped `qtscrob` (GUI) and `scrobbler` (CLI); needs Qt >= 6.12 and libmtp installed.",
              "- **windows-x86_64.zip** (Windows 10/11): unpack and run `qtscrob.exe` (GUI) or `scrobbler.exe` (CLI); "
-             "bundles Qt 6.12 and the MinGW runtime. MTP device support is Linux-only.",
+             "bundles patched Qt 6.12.1 and the MinGW runtime. MTP device support is Linux-only.",
+             "- **qtbase-6.12.1-patched-source.tar.xz**: corresponding QtBase source for both bundled runtimes.",
              "", "## Checks passed before this release", "",
              f"Full CI gate on commit `{args.commit}`: {args.ci_run}", "",
              *verification(args.ci_reports),

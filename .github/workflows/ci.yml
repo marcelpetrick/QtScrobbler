@@ -45,7 +45,13 @@ jobs:
             doxygen graphviz shellcheck xvfb xauth bison flex iproute2 util-linux dbus \
             libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 \
-            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 locales
+            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 locales \
+            libdbus-1-dev libegl-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev libicu-dev libssl-dev \
+            libwayland-dev wayland-protocols libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev libxi-dev libxrender-dev \
+            libxcb1-dev libxcb-cursor-dev libxcb-glx0-dev libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-keysyms1-dev libxcb-randr0-dev libxcb-render-util0-dev libxcb-shape0-dev \
+            libxcb-shm0-dev libxcb-sync-dev libxcb-util-dev libxcb-xfixes0-dev libxcb-xkb-dev
           # The translated CLI and GUI tests start the binaries in this locale.
           sudo locale-gen de_DE.UTF-8
 
@@ -73,11 +79,14 @@ jobs:
           "$tools/bin/python" -m pip check
           echo "$tools/bin" >> "$GITHUB_PATH"
 
-      - name: Install checksum-verified Qt 6.12.1
+      - name: Build patched Qt 6.12.1 from verified source
         id: qt
         run: |
           tools/install_qt_sdk.sh "$RUNNER_TEMP/qtscrobbler-qt" "$RUNNER_TEMP/dependency-reports"
-          echo "qt-root-dir=$RUNNER_TEMP/qtscrobbler-qt/6.12.1/gcc_64" >> "$GITHUB_OUTPUT"
+          QTSCROBBLER_JOBS=4 tools/install_patched_qt_linux.sh \
+            "$RUNNER_TEMP/qtscrobbler-qt-patched" "$RUNNER_TEMP/dependency-reports/qtbase-patched" \
+            "$RUNNER_TEMP/qtscrobbler-qt/6.12.1/gcc_64/bin/lrelease"
+          echo "qt-root-dir=$RUNNER_TEMP/qtscrobbler-qt-patched" >> "$GITHUB_OUTPUT"
 
       - name: Install qualified native LLVM and Mull
         run: |
@@ -192,7 +201,7 @@ jobs:
     name: Windows package (Windows Server 2025 / Qt 6.12.1 MinGW)
     runs-on: windows-2025
     # A modal Qt error dialog would otherwise block until the default job limit.
-    timeout-minutes: 45
+    timeout-minutes: 180
     defaults:
       run:
         shell: bash
@@ -213,8 +222,11 @@ jobs:
           python tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"
 
-      - name: Install checksum-verified Qt 6.12.1 MinGW and MinGW 15.1
-        run: python tools/install_qt_sdk_windows.py --dest "$RUNNER_TEMP/qtscrobbler-qt"
+      - name: Build patched Qt 6.12.1 with the verified MinGW 15.1 kit
+        run: |
+          python tools/install_qt_sdk_windows.py --dest "$RUNNER_TEMP/qtscrobbler-qt"
+          QTSCROBBLER_JOBS=4 tools/install_patched_qt_windows.sh \
+            "$RUNNER_TEMP/qtscrobbler-qt" "$RUNNER_TEMP/qtscrobbler-qt-patched" "$RUNNER_TEMP/qtscrobbler-qt-build"
 
       - name: Install and test pinned zlib 1.4
         env:
@@ -232,7 +244,7 @@ jobs:
           QTSCROBBLER_JOBS: '4'
         run: |
           VERSION=$(sed -n 's/^#define CLIENT_VERSION "\([^"]*\)".*/\1/p' src/lib/common.h)
-          ZIP=$(tools/build_windows_package.sh "$RUNNER_TEMP/qtscrobbler-qt/6.12.1/mingw_64" \
+          ZIP=$(tools/build_windows_package.sh "$RUNNER_TEMP/qtscrobbler-qt-patched" \
             "$RUNNER_TEMP/qtscrobbler-qt/Tools/mingw1510_64/bin" "$RUNNER_TEMP/qtscrobbler-zlib" \
             "$VERSION" dist | tail -n 1)
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"

@@ -3,7 +3,7 @@
 # Build, test, deploy and smoke-test the Windows x86-64 release ZIP (Git Bash on Windows).
 #
 # Usage: tools/build_windows_package.sh QT_PREFIX MINGW_BIN ZLIB_PREFIX VERSION OUT_DIR
-#   QT_PREFIX   Qt 6.12.1 MinGW kit, e.g. <dest>/6.12.1/mingw_64 (tools/install_qt_sdk_windows.py)
+#   QT_PREFIX   Private Qt 6.12.1 MinGW kit from tools/install_patched_qt_windows.sh
 #   MINGW_BIN   matching MinGW 15.1 bin directory, e.g. <dest>/Tools/mingw1510_64/bin
 #   ZLIB_PREFIX zlib 1.4 built by tools/install_zlib.py with that compiler
 # Prints the ZIP path on its last line. MTP support is Linux-only and disabled here.
@@ -25,6 +25,8 @@ gated='^(common|parse_log|parse_ipod|gettrackinfo|submit|conf|dbcache|scrobble|c
 mingw_path=$(cygpath -u "$mingw")
 qt_path=$(cygpath -u "$qt")
 export PATH="$mingw_path:$qt_path/bin:$PATH"
+test -s "$qt/qt-patch-provenance.txt"
+(cd "$qt" && sha256sum --strict -c qt-patched-runtime.sha256) >&2
 mkdir -p "$out"
 cmake -S . -B "$build" -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_PREFIX_PATH="$qt" \
@@ -41,8 +43,9 @@ cp "$build/qtscrob.exe" "$build/scrobbler.exe" "$package/"
 strip --strip-unneeded "$package/qtscrob.exe" "$package/scrobbler.exe"
 # The app embeds its translations and does not use either Direct3D shader compiler.
 windeployqt --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw \
-    --compiler-runtime "$package/qtscrob.exe" "$package/scrobbler.exe" >&2
+    --include-plugins qschannelbackend --compiler-runtime "$package/qtscrob.exe" "$package/scrobbler.exe" >&2
 cp README.md LICENSE COPYING "$package/"
+cp -R "$qt/qt-licenses" "$qt/qt-patch-provenance.txt" "$package/"
 cp examples/scrobble.log examples/README.md "$package/examples/"
 cp -R documents "$package/"
 (cd "$out" && 7z a -tzip -bso0 -bsp0 "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256")
@@ -62,5 +65,13 @@ test -s "$check/$name/LICENSE"
 test -s "$check/$name/examples/scrobble.log"
 test -f "$check/$name/platforms/qwindows.dll"
 test -f "$check/$name/sqldrivers/qsqlite.dll"
+# windeployqt may rewrite QtCore's prefix. The patched GUI and Network libraries
+# and their platform, database and TLS plugins must match the verified SDK bytes.
+for library in Qt6Gui.dll Qt6Network.dll; do
+    cmp -- "$qt/bin/$library" "$check/$name/$library"
+done
+for plugin in platforms/qwindows.dll sqldrivers/qsqlite.dll tls/qschannelbackend.dll; do
+    cmp -- "$qt/plugins/$plugin" "$check/$name/$plugin"
+done
 echo "Packaged and smoke-tested $out/$name.zip" >&2
 echo "$out/$name.zip"

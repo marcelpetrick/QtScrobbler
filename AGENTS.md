@@ -138,8 +138,9 @@ Replace these instructions with the qualified preset/pipeline commands as they a
   at the start of the December 22 maintenance cycle. Check the newest plan
   entry for the isolated replacement environment before qualifying a snapshot.
   The usual prefix layout is:
-  Qt `qt/6.12.1/gcc_64`, CMake 4.5.2 `cmake`, zlib `zlib`, LLVM/Mull `native-tools-0.39.1`,
-  call-removal correction `mull-callfix-0.39.1` (0.38.0: `native-tools`, `mull-callfix`), `clazy`, `cppcheck`, `aux-tools`, Python
+  Qt bootstrap `qt/6.12.1/gcc_64`, rebuilt Qt `patched-qt`, CMake 4.5.2
+  `cmake`, zlib `zlib`, LLVM/Mull `native-tools-0.39.2`, call-removal
+  correction `mull-callfix-0.39.2`, `clazy`, `cppcheck`, `aux-tools`, Python
   `quality-tools`, and the Windows kit `qt-win`. `~/.cache/qs-tools/provision.sh`
   re-creates missing ones following `documents/DEPENDENCIES.md`;
   `~/.cache/qs-tools/env.sh` exports the complete gate environment, including

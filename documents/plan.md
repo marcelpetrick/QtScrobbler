@@ -11,6 +11,41 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## December 23 security release handoff
+
+- [x] Recheck the latest stable Qt SDK, the 37 PyPI pins, six GitHub Actions
+      and native dependencies. Qt still lists 6.12.1. No Dependabot PR is open.
+      Qt 6.12.1 already includes the earlier QtBase fixes for CVE-2026-105943,
+      CVE-2026-105924, CVE-2026-116337 and CVE-2026-131915.
+- [x] Verify the official QtBase source archive and vendor patch hashes.
+      Both CVE-2026-124650 and CVE-2026-134946 production changes apply to
+      QtBase 6.12.1 and pass the reverse-application check. A prototype
+      Linux SDK build installed 6.12.1 with XCB, Wayland, offscreen, SQLite
+      and OpenSSL plugins. The candidate builds separate Linux and Windows
+      QtBase prefixes, verifies bundled libraries and includes the patched
+      QtBase source with the release.
+- [x] Provision Mull 0.39.2 and the call-removal correction in
+      `~/.cache/qs-mull0392.o7OTQH`. All 70 focused tooling tests passed.
+      The offline QSignalSpy preflight killed the call-removal mutant,
+      with no infrastructure failures, under the LLVM 20.1.8 driver.
+- [x] Build the verified Linux QtBase SDK. The first release tree passed all
+      29 normal CTests in 31.87 seconds. The AppImage's GUI and CLI started
+      offline, its checksum and Qt library identities matched, and it loaded
+      OpenSSL. Its sanitizer lane timed out in the 40-second pipeline contract.
+      The other 28 sanitizer suites passed. An isolated rerun passed all 16
+      contract cases in 38.33 seconds. The earlier test-only commit allows 90
+      seconds for this suite and keeps its per-subprocess deadlines.
+- [ ] Qualify v0.15.44 with the complete offline gate and rebuild the AppImage
+      for that version. See `~/.cache/qs-secure-qt.LnQCCd/gate-0.15.44/log`
+      and `~/.cache/qs-secure-qt.LnQCCd/release-monitor-0.15.44.log`.
+      Preserve the 99% line, 99% branch and 80% mutation gates.
+- [ ] Push after the local gate passes and verify the actual Linux,
+      Windows and badge jobs on `main`. The last observed green baseline
+      is [CI 51240566784](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51240566784).
+- [ ] After CI passes on the exact release commit, verify the CHANGELOG
+      entry, tag and monitor the release workflow and verify the downloaded
+      checksums. The current published release is v0.15.28.
+
 ## December 23 pipeline contract timing
 
 - [x] Diagnose the 40-second aggregate timeout for the 16-case Python

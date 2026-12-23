@@ -1,3 +1,10 @@
+* version 0.15.44 (2026-12-23)
+- Rebuild the bundled Qt 6.12.1 runtimes with Qt's fixes for
+  CVE-2026-124650 and CVE-2026-134946. Verify the patched libraries in the
+  delivered packages and publish the corresponding QtBase source.
+- Update the native mutation engine to Mull 0.39.2 with LLVM 20.1.8.
+- Allow the complete pipeline contract suite enough time under concurrent instrumented CTests.
+
 * version 0.15.42 (2026-12-22)
 - Test preservation of iPod play history when decompression fails and rejection
   of stale metadata completions during progress.

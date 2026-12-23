@@ -27,7 +27,7 @@ jobs:
     name: Windows package (Windows Server 2025 / Qt 6.12.1 MinGW)
     runs-on: windows-2025
     # A modal Qt error dialog would otherwise block until the default job limit.
-    timeout-minutes: 45
+    timeout-minutes: 180
     defaults:
       run:
         shell: bash
@@ -73,8 +73,11 @@ jobs:
           python .release-workflow/tools/install_cmake.py --prefix "$RUNNER_TEMP/qtscrobbler-cmake"
           echo "$RUNNER_TEMP/qtscrobbler-cmake/bin" >> "$GITHUB_PATH"
 
-      - name: Install checksum-verified Qt 6.12.1 MinGW and MinGW 15.1
-        run: python .release-workflow/tools/install_qt_sdk_windows.py --dest "$RUNNER_TEMP/qtscrobbler-qt"
+      - name: Build patched Qt 6.12.1 with the verified MinGW 15.1 kit
+        run: |
+          python .release-workflow/tools/install_qt_sdk_windows.py --dest "$RUNNER_TEMP/qtscrobbler-qt"
+          QTSCROBBLER_JOBS=4 .release-workflow/tools/install_patched_qt_windows.sh \
+            "$RUNNER_TEMP/qtscrobbler-qt" "$RUNNER_TEMP/qtscrobbler-qt-patched" "$RUNNER_TEMP/qtscrobbler-qt-build"
 
       - name: Install and test pinned zlib 1.4
         env:
@@ -94,7 +97,7 @@ jobs:
         run: |
           set -o pipefail
           # The script smoke-tests the banner, so the tagged source must carry $VERSION.
-          ZIP=$(.release-workflow/tools/build_windows_package.sh "$RUNNER_TEMP/qtscrobbler-qt/6.12.1/mingw_64" \
+          ZIP=$(.release-workflow/tools/build_windows_package.sh "$RUNNER_TEMP/qtscrobbler-qt-patched" \
             "$RUNNER_TEMP/qtscrobbler-qt/Tools/mingw1510_64/bin" "$RUNNER_TEMP/qtscrobbler-zlib" \
             "$VERSION" dist 2> >(tee windows-package.log >&2) | tail -n 1)
           # CTest 4.5 prints "100% tests passed out of N" when nothing failed.
@@ -120,7 +123,7 @@ jobs:
     name: Linux release (Ubuntu 24.04 / Qt 6.12.1)
     needs: windows
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       GH_TOKEN: ${{ github.token }}
 
@@ -200,7 +203,14 @@ jobs:
             build-essential pkg-config libgl-dev libegl1 libmtp-dev libarchive-tools xvfb iproute2 util-linux dbus \
             libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 \
-            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 libfuse2t64 file xauth locales
+            libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-util1 libxcb-xkb1 libfuse2t64 file xauth locales \
+            ninja-build \
+            libdbus-1-dev libegl-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev libicu-dev libssl-dev \
+            libwayland-dev wayland-protocols libxkbcommon-dev libxkbcommon-x11-dev \
+            libx11-dev libx11-xcb-dev libxext-dev libxfixes-dev libxi-dev libxrender-dev \
+            libxcb1-dev libxcb-cursor-dev libxcb-glx0-dev libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-keysyms1-dev libxcb-randr0-dev libxcb-render-util0-dev libxcb-shape0-dev \
+            libxcb-shm0-dev libxcb-sync-dev libxcb-util-dev libxcb-xfixes0-dev libxcb-xkb-dev
           # The translated CLI and GUI tests start the binaries in this locale.
           sudo locale-gen de_DE.UTF-8
 
@@ -227,11 +237,16 @@ jobs:
           path: .release-workflow
           persist-credentials: false
 
-      - name: Install checksum-verified Qt 6.12.1
+      - name: Build patched Qt 6.12.1 from verified source
         id: qt
+        env:
+          QTSCROBBLER_QT_SOURCE_ARCHIVE: ${{ runner.temp }}/qtbase-6.12.1-patched-source.tar.xz
         run: |
           .release-workflow/tools/install_qt_sdk.sh "$RUNNER_TEMP/qtscrobbler-qt" "$RUNNER_TEMP/dependency-reports"
-          echo "qt-root-dir=$RUNNER_TEMP/qtscrobbler-qt/6.12.1/gcc_64" >> "$GITHUB_OUTPUT"
+          QTSCROBBLER_JOBS=4 .release-workflow/tools/install_patched_qt_linux.sh \
+            "$RUNNER_TEMP/qtscrobbler-qt-patched" "$RUNNER_TEMP/dependency-reports/qtbase-patched" \
+            "$RUNNER_TEMP/qtscrobbler-qt/6.12.1/gcc_64/bin/lrelease"
+          echo "qt-root-dir=$RUNNER_TEMP/qtscrobbler-qt-patched" >> "$GITHUB_OUTPUT"
 
       - name: Install and test pinned zlib 1.4
         run: |
@@ -293,6 +308,8 @@ jobs:
       - name: Build the AppImage
         id: appimage
         env:
+          QTSCROBBLER_QT_SOURCE_ARCHIVE: ${{ runner.temp }}/qtbase-6.12.1-patched-source.tar.xz
+          QTSCROBBLER_QT_TRANSLATIONS: ${{ runner.temp }}/qtscrobbler-qt/6.12.1/gcc_64/translations
           QMAKE: ${{ steps.qt.outputs.qt-root-dir }}/bin/qmake
           LINUXDEPLOY: ${{ runner.temp }}/appimage-tools/linuxdeploy-x86_64.AppImage
           VERSION: ${{ steps.meta.outputs.version }}
@@ -337,6 +354,13 @@ jobs:
                       copyfileobj(source, target)
           PY
 
+      - name: Add corresponding Qt source to the release
+        env:
+          QT_SOURCE: qtbase-6.12.1-patched-source.tar.xz
+        run: |
+          mv "$RUNNER_TEMP/$QT_SOURCE" "dist/$QT_SOURCE"
+          (cd dist && sha256sum -- "$QT_SOURCE" > "$QT_SOURCE.sha256")
+
       - name: Check extracted release entry points
         env:
           ARCHIVE: ${{ steps.meta.outputs.archive }}
@@ -367,6 +391,7 @@ jobs:
           ARCHIVE: ${{ steps.pkg.outputs.archive_path }}
           APPIMAGE: ${{ steps.appimage.outputs.path }}
           WINDOWS_ZIP: dist/qtscrobbler-${{ steps.meta.outputs.version }}-windows-x86_64.zip
+          QT_SOURCE: dist/qtbase-6.12.1-patched-source.tar.xz
           WINDOWS_TESTS: ${{ needs.windows.outputs.tests }}
         run: |
           TESTS=$(grep -oE '[0-9]+% tests passed, [0-9]+ tests failed out of [0-9]+|100% tests passed out of [0-9]+' \
@@ -374,7 +399,8 @@ jobs:
           python3 tools/release_notes.py --version "$VERSION" --commit "$SHA" --ci-run "$CI_RUN" \
             --ci-reports "$CI_REPORTS" --release-tests "unit tests on the release build: $TESTS" \
             --windows-tests "$WINDOWS_TESTS" \
-            --asset "$APPIMAGE" --asset "$ARCHIVE" --asset "$WINDOWS_ZIP" --output release-notes.md
+            --asset "$APPIMAGE" --asset "$ARCHIVE" --asset "$WINDOWS_ZIP" --asset "$QT_SOURCE" \
+            --output release-notes.md
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create GitHub Release
@@ -390,6 +416,8 @@ jobs:
             ${{ steps.pkg.outputs.archive_path }}.sha256
             dist/qtscrobbler-${{ steps.meta.outputs.version }}-windows-x86_64.zip
             dist/qtscrobbler-${{ steps.meta.outputs.version }}-windows-x86_64.zip.sha256
+            dist/qtbase-6.12.1-patched-source.tar.xz
+            dist/qtbase-6.12.1-patched-source.tar.xz.sha256
           fail_on_unmatched_files: true
 
       # Download what users get and check every published checksum file.
@@ -400,7 +428,8 @@ jobs:
           VERIFY_DIR=$(mktemp -d)
           trap 'rm -rf "$VERIFY_DIR"' EXIT
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$VERIFY_DIR"
-          test "$(find "$VERIFY_DIR" -maxdepth 1 -name '*.sha256' | wc -l)" -eq 3
+          test "$(find "$VERIFY_DIR" -maxdepth 1 -name '*.sha256' | wc -l)" -eq 4
+          test -s "$VERIFY_DIR/qtbase-6.12.1-patched-source.tar.xz"
           test -n "$(find "$VERIFY_DIR" -maxdepth 1 -name '*.AppImage')"
           test -n "$(find "$VERIFY_DIR" -maxdepth 1 -name '*-windows-x86_64.zip')"
           (cd "$VERIFY_DIR" && sha256sum -c -- ./*.sha256)

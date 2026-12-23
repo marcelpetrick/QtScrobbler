@@ -165,7 +165,8 @@ class ReleaseWorkflowChecksumTest(unittest.TestCase):
         after = step_script(self.text, "Verify the published release assets")
         self.assertGreater(steps.index("Verify the published release assets"), publish)
         self.assertIn('gh release download "$TAG"', after)
-        self.assertIn("-eq 3", after)
+        self.assertIn("-eq 4", after)
+        self.assertIn("qtbase-6.12.1-patched-source.tar.xz", after)
         self.assertIn("-windows-x86_64.zip", after)
         self.assertIn('sha256sum -c -- ./*.sha256', after)
 

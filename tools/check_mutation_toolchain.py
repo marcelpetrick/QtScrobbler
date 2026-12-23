@@ -28,7 +28,7 @@ import sqlite3
 import subprocess
 import sys
 
-from mutation_score import assertion_killed, summarize
+from mutation_score import MULL_VERSION, assertion_killed, summarize
 
 
 PROBE_HEADER = '''#pragma once
@@ -99,6 +99,8 @@ def sha256(path: Path) -> str:
 def check_report(report: Path, source: Path) -> dict:
     """Reject reports unless the sole real signal mutant proves its missing emission."""
     summary = summarize([report])
+    if summary["mull_version"] != MULL_VERSION:
+        raise ValueError(f"semantic preflight report requires Mull {MULL_VERSION}")
     with closing(sqlite3.connect(report.resolve().as_uri() + "?mode=ro", uri=True)) as database:
         database.row_factory = sqlite3.Row
         rows = database.execute("SELECT * FROM mutant").fetchall()
@@ -239,8 +241,8 @@ def main() -> int:
                            XDG_RUNTIME_DIR=str(home))
         commands.run("compiler-version", [str(selected["compiler"]), "--version"])
         runner_version = commands.run("runner-version", [str(selected["runner"]), "--version"])
-        if not runner_version.startswith("mull-runner 0.39.1\n"):
-            raise ValueError("sentinel score accounting requires Mull 0.39.1")
+        if not runner_version.startswith(f"mull-runner {MULL_VERSION}\n"):
+            raise ValueError(f"semantic preflight requires Mull {MULL_VERSION}")
         commands.run("cmake-version", [str(selected["cmake"]), "--version"])
         commands.run("configure", [str(selected["cmake"]), "-S", str(source), "-B", str(build),
                                    "-DCMAKE_BUILD_TYPE=Debug", f"-DCMAKE_CXX_COMPILER={selected['compiler']}",

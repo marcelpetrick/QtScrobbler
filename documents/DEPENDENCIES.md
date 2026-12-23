@@ -1,12 +1,12 @@
 # Dependency inventory
 
-Latest review 2026-12-22 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
+Latest review 2026-12-23 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
 remaining qualification work. Build compatibility minima and exact tested SDK versions
 serve different purposes: CMake permits compatible consumers; provisioning pins the SDK.
 
 | Component | Previous project selection | Selected or measured | Source / status |
 | --- | --- | --- | --- |
-| Qt Core, Network, Sql, Xml, Widgets, Test and tools | >=6.8, CI 6.8.* | 6.12.1 (`6.12.1-0-202611180427`) | [Official open-source release](https://download.qt.io/official_releases/qt/6.12/6.12.1/); latest stable at review |
+| Qt Core, Network, Sql, Xml, Widgets, Test and tools | >=6.8, CI 6.8.* | 6.12.1 (`6.12.1-0-202611180427`) | [Official open-source release](https://download.qt.io/official_releases/qt/6.12/6.12.1/); latest stable at review. Build release runtimes with the vendor fixes below. |
 | Qt for Windows (release ZIP) | Absent | 6.12.1 MinGW kit with MinGW 15.1.0 (`15.1.0-202610271023`) | [Qt repository](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_mingw/); five archives SHA-256 pinned in `tools/qt-sdk-windows-x86_64.sha256` |
 | Qt installer | Indirect Action provisioning | aqtinstall 3.3.0 from both Python locks | [PyPI](https://pypi.org/project/aqtinstall/3.3.0/); all five Linux SDK archives are SHA-256 pinned |
 | CMake / CTest | >=3.28; local 4.4.4 | 4.5.2 (Linux and Windows archives); compatibility floor retained | [Upstream release](https://github.com/Kitware/CMake/releases/tag/v4.5.2) |
@@ -15,7 +15,7 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | pkg-config implementation | Host pkgconf 3.0.7 | Private pkgconf 3.0.11 | Checksum-pinned installer and 429 upstream checks; final project qualification pending |
 | Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.3 | [Private interpreter recipe and evidence](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
 | Coverage frontend | Absent | gcovr 8.9 in the quality lock | [PyPI](https://pypi.org/project/gcovr/8.9/); the line and branch gate uses LLVM coverage |
-| Mutation engine | Absent | Mull 0.39.1 qualified with LLVM 20.1.8 (upgraded from 0.38.0 on 2026-11-27, owner-approved) | [Selected release](https://github.com/mull-project/mull/releases/tag/0.39.1). Mull 0.39.2 publishes the LLVM 20.1.8 build for Ubuntu 26.04, while the Ubuntu 24.04 runner uses the tested 20.1.8 toolchain with the 0.39.1 plugin. Qualify an ABI-matched runner and compare the changed mutant coverage filter before upgrading. The 0.39.1 call-removal correction uses libirm commit `dfaf966`. |
+| Mutation engine | Mull 0.39.1 with LLVM 20.1.8 | Mull 0.39.2 with LLVM 20.1.8 | [Selected release](https://github.com/mull-project/mull/releases/tag/0.39.2). The Ubuntu 24.04 plugin uses LLVM 20.1.2 and passed the semantic check with the pinned LLVM 20.1.8 driver. The call-removal correction still uses libirm commit `dfaf966`. |
 | Clazy standalone | Ubuntu Clazy 1.11 / LLVM 15 | CI builds 1.17.1 against LLVM 20.1.8 | [Upstream source tag](https://invent.kde.org/sdk/clazy/-/tags/v1.17.1); checksum-pinned source and development archives support C++23 analysis |
 | Cppcheck | Ubuntu Cppcheck 2.13.0 | CI builds 2.23.0 | [Upstream release](https://github.com/cppcheck-opensource/cppcheck/releases/tag/2.23.0); source is SHA-256 pinned |
 | checkout Action | v4 | v7.0.1, immutable SHA | CI/release workflows |
@@ -34,21 +34,30 @@ Source and runtime dependencies
 such as OpenSSL, ICU, SQLite, libusb and graphics plugins require environment inventory
 and packaging checks; they are not silently claimed to be locked by a Python file.
 
-## Open Qt security advisories
+## Qt runtime security fixes
 
-- **CVE-2026-124650 (Qt GUI, medium availability impact).** Qt 6.12.1 is
-  affected by a crash when loading an untrusted color font. QtScrobbler
-  uses Qt Widgets and has no font-file import workflow. The AppImage and
-  Windows ZIP still ship affected Qt GUI libraries. Qt provides a QtBase
-  source patch. Applying it requires separately qualifying the rebuilt Linux
-  and MinGW runtimes and their packaged plugins. Prefer the fixed Qt 6.12.2
-  SDK when available and recheck the [Qt release index](https://download.qt.io/official_releases/qt/6.12/)
-  before publication. [Qt advisory](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt)
-- **CVE-2026-134946 (Qt Network, applicability under review).** Qt's 6.12
-  download index lists two QtBase patches for HTTP/2 reply and reconnect
-  handling. QtScrobbler uses Qt Network for HTTPS submissions and metadata
-  requests. Recheck the upstream advisory and the first fixed binary SDK
-  before publication. [Qt security advisories](https://www.qt.io/security-advisories)
+Qt 6.12.1 was the latest stable version on December 23, 2026. Build QtBase
+from the checksum-verified 6.12.1 source with Qt's production fixes for
+[CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt)
+and [CVE-2026-134946](https://www.qt.io/security-advisories). The two installers
+apply and verify the production hunks. The standard Qt 6.12.1 download provides
+build tools, Qt translation catalogs and the pinned Windows compiler. The
+AppImage and Windows ZIP packaging scripts verify the Qt runtime in the extracted
+packages against the rebuilt SDK. The Linux tarball links to the host's Qt
+installation. Install a Qt runtime with the corresponding security fixes when
+using that tarball.
+
+Qt 6.12.1 already includes the QtBase fixes for CVE-2026-105943, CVE-2026-105924,
+CVE-2026-116337 and CVE-2026-131915. Check the
+[Qt release index](https://download.qt.io/official_releases/qt/6.12/) for the
+first official Qt SDK containing the two later fixes before changing this pin.
+
+The AppImage uses the host's OpenSSL runtime and bundles the Qt OpenSSL plugin.
+The Windows ZIP uses the Schannel plugin. Each bundle includes QtBase license
+texts and patch provenance. The corresponding source archive published with the
+bundles includes Qt's original source and the applied production changes. The
+Linux and Windows installer scripts record the build configuration used for each
+platform.
 
 ## Provisioning and local checks
 
@@ -62,10 +71,12 @@ python3 -m venv /path/to/quality-tools
 /path/to/quality-tools/bin/python -m pip check
 export PATH=/path/to/quality-tools/bin:$PATH
 tools/install_qt_sdk.sh /path/to/new/Qt /path/to/dependency-reports
+tools/install_patched_qt_linux.sh /path/to/patched-qt /path/to/qtbase-build-reports \
+  /path/to/new/Qt/6.12.1/gcc_64/bin/lrelease
 
 run_dir=$(mktemp -d "$HOME/.cache/qs-gate.XXXXXX")
 mkdir "$run_dir/tmp"
-QTSCROBBLER_QT_PREFIX=/path/to/new/Qt/6.12.1/gcc_64 \
+QTSCROBBLER_QT_PREFIX=/path/to/patched-qt \
 ZLIB_ROOT=/path/to/zlib QTSCROBBLER_JOBS=4 \
 QTSCROBBLER_BUILD_DIR="$run_dir/build" TMPDIR="$run_dir/tmp" \
   ./localPipeline.sh --noRun --noOpen --report-dir "$run_dir/reports"
@@ -76,6 +87,11 @@ x86-64 archives against the committed [SHA-256 manifest](../tools/qt-sdk-linux-x
 The hashes match the official Qt package repository's
 `6.12.1-0-202611180427` archive sidecars.
 [Qt SDK archive index](https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/)
+
+On Ubuntu 24.04 install Ninja and the QtBase development packages listed in the
+[CI workflow](../.github/workflows/ci.yml). That list includes Wayland and XCB,
+ICU, fontconfig, GTK, D-Bus and OpenSSL development headers. On other distributions,
+install the corresponding libraries in the native build environment.
 
 Use CMake and CTest from the same installation. The verified upstream CMake 4.5.2 archives are `cmake-4.5.2-linux-x86_64.tar.gz`
 (SHA-256 `0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a`) and
@@ -109,7 +125,7 @@ see the native resolution below for the artifact hash.
   Formatting and analyzer versions are independent of the ABI-matched LLVM 20
   compiler used for coverage/Mull.
 - `tools/install_mutation_toolchain.py` checks fixed official package SHA-256 hashes
-  and qualifies Clang/LLVM 20.1.8 with Mull 0.39.1. The LLVM 20 ABI is required by
+  and qualifies Clang/LLVM 20.1.8 with Mull 0.39.2. The LLVM 20 ABI is required by
   the selected Mull plugin; the system Clang 23 cannot substitute for it.
 - `tools/install_zlib.py` pins zlib 1.4 from the official release tarball,
   SHA-256 `02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`.
@@ -142,7 +158,7 @@ coverage/mutation and cannot qualify a release. See [quality commands](QUALITY.m
 
 ## Qualified native call-removal correction
 
-The official Mull 0.38.0 and 0.39.1 plugins (same libirm) mislabel compiler-generated cleanup as source
+The official Mull plugins through 0.39.2 (same libirm) mislabel compiler-generated cleanup as source
 void-call removal and miss exception-capable source calls. Use the separate,
 reviewed correction when qualifying mutation; the original toolchain is retained.
 
@@ -217,7 +233,11 @@ and native tools do not replace the user's host runtime libraries.
 repository folders (`qt6_6121_mingw`), so the script downloads the fixed official
 archive URLs and checks every archive against `tools/qt-sdk-windows-x86_64.sha256`
 before extracting it with 7-Zip. The hashes equal the official `.sha256` sidecars and
-were re-measured locally on 2026-11-24. `tools/install_zlib.py` builds the same pinned
+were re-measured locally on 2026-11-24. In Git Bash, run
+`tools/install_patched_qt_windows.sh BOOTSTRAP_SDK QT_PREFIX BUILD_DIR` to build
+QtBase with CMake, Ninja and the matching MinGW 15.1.0 compiler. The bundle requires
+the rebuilt Schannel, Windows platform and SQLite plugins.
+`tools/install_zlib.py` builds the same pinned
 zlib 1.4 with that compiler (`CMAKE_GENERATOR="MinGW Makefiles"`); MinGW names the
 static archive `libzs.a`. `tools/build_windows_package.sh` builds with MTP disabled,
 runs all eleven Qt Test suites, deploys with `windeployqt` and smoke-tests the

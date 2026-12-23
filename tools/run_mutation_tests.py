@@ -40,7 +40,7 @@ import tempfile
 import time
 
 from source_fingerprint import source_hashes  # noqa: F401  (shared with run_coverage)
-from mutation_score import REQUIRED_COLUMNS, STATUSES, assertion_killed, passes, summarize
+from mutation_score import MULL_VERSION, REQUIRED_COLUMNS, STATUSES, assertion_killed, passes, summarize
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,7 +158,7 @@ def read_candidates(report: Path, *, discovery: bool) -> tuple[dict[str, tuple],
             raise ValueError(f"unsupported inventory schema: {report}")
         versions = {row[0] for row in database.execute(
             "SELECT value FROM information WHERE key = 'Mull Version'")}
-        if versions != {"0.39.1"}:
+        if versions != {MULL_VERSION}:
             raise ValueError(f"unsupported inventory Mull version: {report}")
         candidates, killed = {}, set()
         for row in database.execute("SELECT * FROM mutant"):
@@ -293,8 +293,8 @@ def main() -> int:
             raise ValueError("source/test files changed during mutation rebuild")
         version = run([runner, "--version"], environment=environment, timeout=30,
                       log=reports / "mull-version.log")
-        if not version.startswith("mull-runner 0.39.1\n"):
-            raise ValueError("this score reader is qualified for Mull 0.39.1 only")
+        if not version.startswith(f"mull-runner {MULL_VERSION}\n"):
+            raise ValueError(f"new campaigns require Mull {MULL_VERSION}")
         tests, non_native = native_tests(ctest, build, environment)
         groups = [
             {"name": test["name"], "executable": test["command"][0],
@@ -329,7 +329,7 @@ def main() -> int:
             "coverage_filter": {
                 "enabled": False,
                 "policy": "every generated candidate retained; no coverage-based skipping; proven assertion kills reused",
-                "reason": "Mull 0.38.0 misclassified covered LLVM 20 source regions as uncovered; kept disabled for 0.39.1",
+                "reason": "Unfiltered discovery preserves the campaign denominator across Mull releases",
                 "survivor_classification": "survivors include unexercised mutations; separate LLVM evidence required",
             },
             "timeout_policy": {"minimum_mutant_ms": arguments.mutant_timeout_ms,
