@@ -30,8 +30,8 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
 - [x] Fix five defects in 0.15.47 that the review of v0.15.13 to v0.15.45 found.
       Removing a row during a submission wrote past the track list or marked the
       wrong track as sent. A failed import left rows of the previous one editable.
-      Closing the
-      progress window of a stalled submission left the main window locked.
+      Closing the progress
+      window of a stalled submission left the main window locked.
       A source that could not be cleared was reported as plain success, which
       invited duplicate scrobbles; the GUI now warns and the CLI exits with 3.
       Stored ports and UTC offsets outside their range wrapped or were accepted.
@@ -44,9 +44,18 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       mutation work, so 0.39.2 stays.
 - [x] Audit every open item in this file against the code, and trace each vision
       requirement in the [acceptance audit](ACCEPTANCE_AUDIT.md#december-24-audit).
-- [ ] Publish v0.15.48. The local gate runs every stage except mutation testing,
-      as the owner asked. Main CI still runs the 80% mutation gate, and the release
-      workflow requires that CI result. Evidence is in `~/.cache/qs-dec24/`.
+- [x] Repair the mutation gate. CI
+      [51567643208](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51567643208)
+      stopped 0.15.48 at 1405 of 1757 mutants (79.97%), one short of 80%. The same
+      tree scored 1418 (80.71%) locally. No product code crashed. The GUI
+      test helper clicked a missing button, and answers left over from a failed test
+      reached the next dialog, so detected mutants ended in a segmentation fault and
+      did not count. Answers now belong to one test, and missing widgets are
+      reported as failures. New tests cover the Delete and arrow keys in the table
+      and submitting an empty table. The gate stays at 80%.
+- [ ] Publish v0.15.49. 0.15.46 to 0.15.48 were not tagged. The local gate runs
+      every stage except mutation testing. Main CI runs the 80% mutation gate, and the
+      release workflow requires that CI result. Evidence is in `~/.cache/qs-dec24/`.
 
 Still open, and not blocking the release:
 

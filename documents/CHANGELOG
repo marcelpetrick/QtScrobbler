@@ -1,4 +1,4 @@
-* version 0.15.48 (2026-12-24)
+* version 0.15.49 (2026-12-24)
 - Keep the track list unchanged while a submission is running. Removing a row
   could crash the program or mark the wrong track as sent.
 - Cancel the submission when its progress window is closed. A server that did not

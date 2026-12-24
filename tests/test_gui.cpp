@@ -29,6 +29,7 @@
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include <QtTest>
+#include <memory>
 
 #include "about.h"
 #include "console.h"
@@ -115,10 +116,20 @@ class GuiTest : public QObject {
         return false;
     }
 
-    static void answer(QMessageBox::StandardButton answer) {
-        QTimer::singleShot(0, qApp, [answer] {
+    // Pending answers belong to one test. After a failed assertion they must not reach the dialogs of the next.
+    std::unique_ptr<QObject> pendingAnswers;
+
+    static void press(QMessageBox* box, QMessageBox::StandardButton answer) {
+        if (auto* choice = box->button(answer))
+            choice->click();
+        else
+            box->reject();
+    }
+
+    void answer(QMessageBox::StandardButton answer) {
+        QTimer::singleShot(0, pendingAnswers.get(), [answer] {
             auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-            if (box) box->button(answer)->click();
+            if (box) press(box, answer);
         });
     }
 
@@ -136,10 +147,12 @@ class GuiTest : public QObject {
    private slots:
     void init() {
         guiWarnings.clear();
+        pendingAnswers = std::make_unique<QObject>();
         previousGuiHandler = qInstallMessageHandler(captureGuiMessages);
     }
 
     void cleanup() {
+        pendingAnswers.reset();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         qInstallMessageHandler(previousGuiHandler);
         QVERIFY2(guiWarnings.isEmpty(), qPrintable(guiWarnings.join('\n')));
@@ -253,7 +266,7 @@ class GuiTest : public QObject {
             auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
             if (box) {
                 errorText = box->text();
-                box->button(QMessageBox::Ok)->click();
+                press(box, QMessageBox::Ok);
             }
         });
         auto* table = window.findChild<QTableWidget*>();
@@ -295,8 +308,19 @@ class GuiTest : public QObject {
     void emptySubmissionAboutQtAndWindowState() {
         QTScrob window;
         window.setupWindow();
-        answer(QMessageBox::Ok);
-        window.scrobble();
+        QString warning;
+        QTimer::singleShot(0, &window, [&] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                warning = box->text();
+                press(box, QMessageBox::Ok);
+            }
+        });
+        QSignalSpy submitted(window.scrob, &Scrobble::submission_finished);
+        button(window, "Submit")->click();
+        QCOMPARE(warning, "Nothing to submit");
+        QCOMPARE(submitted.count(), 0);
+        QVERIFY(button(window, "Submit")->isEnabled());
+        QVERIFY(statusBarShows(window, "Ready"));
         QVERIFY(window.scrob->submissions.isEmpty());
         bool showedAboutQt = false;
         QTimer::singleShot(0, &window, [&] {
@@ -418,7 +442,9 @@ class GuiTest : public QObject {
     void mainLayoutCentersTheButtonRow() {
         QTScrob window;
         window.setupWindow();
-        auto* layout = qobject_cast<QGridLayout*>(window.QMainWindow::centralWidget()->layout());
+        QWidget* central = window.QMainWindow::centralWidget();
+        QVERIFY(central);
+        auto* layout = qobject_cast<QGridLayout*>(central->layout());
         QVERIFY(layout);
         QCOMPARE(layout->contentsMargins(), QMargins());
         QCOMPARE(layout->columnCount(), 7);
@@ -511,6 +537,7 @@ class GuiTest : public QObject {
         QVERIFY(statusBarShows(window, "Adjust from (Local):"));
         auto* table = window.findChild<QTableWidget*>();
         QCOMPARE(table->horizontalHeaderItem(6)->text(), "Date (Local)");
+        QVERIFY(table->item(0, 6));
         QCOMPARE(table->item(0, 6)->text(), "2026-11-17 13:45:00");
         edit->setDateTime(QDateTime(QDate(2026, 11, 17), QTime(12, 0)));
         auto* recalc = button(window, "Recalc Date/Time");
@@ -713,6 +740,7 @@ class GuiTest : public QObject {
         window.parse(SCROBBLE_LOG, directory.path());
         auto* table = window.findChild<QTableWidget*>();
         QVERIFY(table);
+        for (int column = 0; column < 7; ++column) QVERIFY(table->item(0, column));
         table->item(0, 0)->setText("Élan");
         QCOMPARE(window.scrob->get_track(0).artist, "Élan");
         QVERIFY(window.scrob->get_track(0).mb_track_id.isEmpty());
@@ -849,7 +877,7 @@ class GuiTest : public QObject {
                 auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
                 if (box) {
                     diagnostic = box->text();
-                    box->button(QMessageBox::Ok)->click();
+                    press(box, QMessageBox::Ok);
                 }
             });
         });
@@ -931,6 +959,39 @@ class GuiTest : public QObject {
     }
 #endif
 
+    void tableKeysNavigateAndDeleteTheCurrentRow() {
+        QTemporaryDir directory;
+        QVERIFY(fixture(directory));
+        QTScrob window;
+        window.setupWindow();
+        window.show();
+        window.parse(SCROBBLE_LOG, directory.path());
+        auto* table = window.findChild<QTableWidget*>();
+        QCOMPARE(table->rowCount(), 3);
+        table->setCurrentCell(0, 0);
+        QTest::keyPress(table, Qt::Key_Down);  // Only Delete is intercepted.
+        QTest::keyRelease(table, Qt::Key_Down);
+        QCOMPARE(table->currentRow(), 1);
+        const QString removed = window.scrob->get_track(1).title;
+        answer(QMessageBox::Yes);
+        QTest::keyPress(table, Qt::Key_Delete);
+        QCOMPARE(table->rowCount(), 2);
+        for (int row = 0; row < 2; ++row) QVERIFY(table->item(row, 2)->text() != removed);
+        // Releasing the key must neither ask again nor remove another row.
+        table->selectRow(0);
+        bool askedAgain = false;
+        QTimer::singleShot(0, &window, [&] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                askedAgain = true;
+                box->reject();
+            }
+        });
+        QTest::keyRelease(table, Qt::Key_Delete);
+        QCoreApplication::processEvents();
+        QVERIFY(!askedAgain);
+        QCOMPARE(table->rowCount(), 2);
+    }
+
     void deleteSelectionAndReimport() {
         QTemporaryDir directory;
         QVERIFY(fixture(directory));
@@ -952,7 +1013,7 @@ class GuiTest : public QObject {
         window.parse(SCROBBLE_LOG, directory.path());
         for (auto* control : openButtons) QVERIFY(!control->isEnabled());
         for (auto* action : openActions) QVERIFY(!action->isEnabled());
-        QCOMPARE(window.scrob->conf->mru.first(), directory.path());
+        QCOMPARE(window.scrob->conf->mru.value(0), directory.path());
         table->selectRow(1);
         answer(QMessageBox::No);
         window.deleteRow();
@@ -994,7 +1055,7 @@ class GuiTest : public QObject {
             auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
             if (box) {
                 requestedConfirmation = true;
-                box->button(QMessageBox::No)->click();
+                press(box, QMessageBox::No);
             }
         });
         window.deleteRow();
@@ -1150,18 +1211,21 @@ class GuiTest : public QObject {
         button(window, "Submit")->click();
         auto* progress = window.findChild<Progress*>();
         QVERIFY(progress);
+        const auto labels = progress->findChildren<QLabel*>();
+        QCOMPARE(labels.size(), 1);
+        QCOMPARE(labels.first()->text(), "Custom");
         QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 1, 2000);
         QTimer dismissError;
         connect(&dismissError, &QTimer::timeout, &window, [&] {
             if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
-                box->button(QMessageBox::Ok)->click();
+                press(box, QMessageBox::Ok);
                 dismissError.stop();
             }
         });
         dismissError.start(1);
         const QList<QWidget*> editing{window.findChild<QTableWidget*>(), button(window, "Delete selected item"),
                                       button(window, "Recalc Date/Time")};
-        for (auto* widget : editing) QVERIFY(!widget->isEnabled());
+        for (auto* widget : editing) QVERIFY(widget && !widget->isEnabled());
         window.findChild<QTableWidget*>()->selectAll();
         window.deleteRow();  // Also reached by the Delete key. It must not ask or remove anything.
         QCOMPARE(window.scrob->get_num_tracks(), 3);
@@ -1207,7 +1271,7 @@ class GuiTest : public QObject {
             if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
                 warning = box->text();
                 dismiss.stop();
-                box->button(QMessageBox::Ok)->click();
+                press(box, QMessageBox::Ok);
             }
         });
         dismiss.start(1);
@@ -1536,7 +1600,7 @@ class GuiTest : public QObject {
             connect(&dismissError, &QTimer::timeout, &window, [&] {
                 auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
                 if (box) {
-                    box->button(QMessageBox::Ok)->click();
+                    press(box, QMessageBox::Ok);
                     dismissError.stop();
                 }
             });
@@ -1589,7 +1653,8 @@ class GuiTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(
             statusBarShows(window, outcome == "success" ? "Data submitted succesfully" : "Submission failed"), 2000);
         QVERIFY(submit->isEnabled());
-        QVERIFY(button(window, "Open .scrobbler.log")->isEnabled());
+        auto* open = button(window, "Open .scrobbler.log");
+        QVERIFY(open && open->isEnabled());
         QCOMPARE(QFile::exists(directory.filePath(".scrobbler.log")), outcome != "success");
         QCOMPARE(window.scrob->get_num_tracks(), outcome == "success" ? 0 : 3);
         QCOMPARE(window.findChild<QTableWidget*>()->rowCount(), outcome == "success" ? 0 : 3);

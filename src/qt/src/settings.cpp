@@ -59,7 +59,6 @@ Settings::Settings(QTScrob* parent) : QDialog(parent) {
             site->host->setEnabled(false);
         }
         site->username->setText(qtscrob->scrob->conf->sites[i].username);
-        site->password->setText(qtscrob->scrob->conf->sites[i].password_hash);
         site->password->setEchoMode(QLineEdit::Password);
         if (!qtscrob->scrob->conf->sites[i].password_hash.isEmpty())
             site->password->setText("********");  // Indicate that the password has been saved

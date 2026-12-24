@@ -55,7 +55,7 @@ limit. OPEN means that evidence is missing; the last column says what closes it.
 | Atomic conventional commits on `main` | `git log c3fbd8f..50774cb` | MET |
 | plan.md updated with each implementation commit | 118 of the 119 commits in `c3fbd8f..50774cb` change the plan, counting its earlier location at the repository root | MET (limit): `c7378b8`, a test fix, did not update it |
 | Push after green checks and inspect the Actions results | [plan.md](plan.md) records the local gates and the CI results, including failed runs such as 51372566603 and their fixes | MET |
-| Evidence-based review | [Review findings](REVIEW.md#review-of-v01513-to-v01545--2026-12-24) cover every change up to v0.15.45 and the fixes for 0.15.48 | MET |
+| Evidence-based review | [Review findings](REVIEW.md#review-of-v01513-to-v01545--2026-12-24) cover every change up to v0.15.45 and the fixes for 0.15.49 | MET |
 | Repository About review | [GitHub About](GITHUB_ABOUT.md), confirmed through the API on 2026-12-22 | MET |
 | All work pushed and a clean working tree | The release step in [plan.md](plan.md) records the pushed commit and its CI run | Checked at each release |
 
