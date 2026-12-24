@@ -267,6 +267,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       checks: write
       contents: write
     steps:
@@ -281,6 +282,15 @@ jobs:
           for value in "$LINE_COVERAGE" "$BRANCH_COVERAGE" "$MUTATION_SCORE"; do
             [[ "$value" =~ ^([0-9]{1,2}|100)\.[0-9]{2}%$ ]]
           done
+          # A rerun of an older main run must not replace the values of a newer one.
+          # Filter the conclusion locally because the API's status= index can lag.
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event == "push" and .head_branch == "main" and .conclusion == "success") | .run_number] | max // 0')
+          [[ "$newest" =~ ^[0-9]+$ ]]
+          if [ "$newest" -gt "$GITHUB_RUN_NUMBER" ]; then
+            echo "Skipping badges: CI run #$newest on main is newer than this run #$GITHUB_RUN_NUMBER."
+            exit 0
+          fi
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
           publish() {
             gh api --method POST --silent -H 'Accept: application/vnd.github+json' \

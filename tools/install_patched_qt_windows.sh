@@ -41,6 +41,27 @@ done
 export PATH="$mingw:$PATH"
 test "$("$mingw/g++.exe" -dumpfullversion | tr -d '\r')" = 15.1.0
 
+# Run from the source root. Inside another Git work tree, "git apply" skips every path
+# and still succeeds, so stop repository discovery and prove that the source changed.
+# Git for Windows compares long drive-letter paths, not the /c/... form of Git Bash.
+apply_production_patch() {
+    local patch=$1 changes
+    GIT_CEILING_DIRECTORIES=$(cygpath -aml "$(cd .. && pwd -P)")
+    export GIT_CEILING_DIRECTORIES
+    changes=$(git apply --numstat --include='src/**' "$patch")
+    if [[ -z "$changes" ]]; then
+        echo "Patch selects no production source: $patch" >&2
+        return 1
+    fi
+    printf '%s\n' "$changes"
+    git apply --verbose --include='src/**' "$patch"
+    git apply --reverse --check --include='src/**' "$patch"
+    if git apply --check --include='src/**' "$patch" 2>/dev/null; then
+        echo "Patch did not change the source: $patch" >&2
+        return 1
+    fi
+}
+
 mkdir -p "$work"
 work=$(realpath "$work")
 source_archive=qtbase-everywhere-src-6.12.1.tar.xz
@@ -64,9 +85,7 @@ source_url="$archive_base/6.12.1/submodules/$source_archive"
     cd "$source_name"
     # Apply the production changes only. Advisory test fixtures are outside the SDK.
     for patch in "$font_patch" "$network_patch"; do
-        git apply --check --include='src/**' "../$patch"
-        git apply --include='src/**' "../$patch"
-        git apply --reverse --check --include='src/**' "../$patch"
+        apply_production_patch "../$patch"
     done
 )
 

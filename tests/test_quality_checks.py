@@ -2,7 +2,9 @@
 """Negative native quality gate contracts; failures must retain truthful evidence."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +15,34 @@ SPEC = importlib.util.spec_from_file_location(
     "quality_checks", Path(__file__).resolve().parents[1] / "tools/run_quality_checks.py")
 QUALITY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(QUALITY)
+
+# Speaks the submission protocol like the real CLI. Tests replace single parts of it.
+FAKE_CLI = r'''
+import configparser, hashlib, os, sys, time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import urlopen
+options = dict(argument[2:].split("=", 1) for argument in sys.argv[2:])
+settings = configparser.ConfigParser()
+settings.read(options["config"])
+site, log = settings["Custom"], Path(options["location"], ".scrobbler.log")
+tracks = [line.split("\t") for line in log.read_text().splitlines() if line[0] != "#"]
+token = hashlib.md5((site["password_hash"] + "7").encode()).hexdigest()
+query = dict(hs="true", p="1.2", c="qts", v="9.9.9", u=site["username"], t="7", a=token)
+reply = urlopen("http://" + site["handshake_host"] + "/?" + urlencode(query)).read().decode().split()
+data, when = [("s", reply[1])], int(options["recalc"]) - sum(int(track[4]) for track in tracks)
+for index, (artist, album, title, number, length, _, _, mbid) in enumerate(tracks):
+    for key, value in zip("atbmlionr", (artist, title, album, mbid, length, when, "P", number, "")):
+        data.append((f"{key}[{index}]", value))
+    when += int(length)
+body = urlencode(data + [("portable", 1)]).encode()
+urlopen(reply[3], body).read()
+log.unlink()
+assert os.environ["LC_ALL"] == "de_DE.UTF-8"
+sys.stdout.reconfigure(encoding="utf-8")
+print("INFO : 3 Protokolleinträge erfolgreich eingelesen")
+print("Übermittlung abgeschlossen")
+'''
 
 
 class QualityChecksTest(unittest.TestCase):
@@ -133,6 +163,49 @@ class QualityChecksTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "package binaries"):
             self.checks.package(self.root / "empty-build")
         self.assertEqual(self.checks.commands, [])
+
+    def packaged_import(self, *change):
+        script = f"#!{sys.executable}" + FAKE_CLI
+        if change:
+            self.assertEqual(script.count(change[0]), 1)
+            script = script.replace(*change)
+        with tempfile.TemporaryDirectory(dir=self.root) as temporary:
+            package = Path(temporary)
+            (package / "examples").mkdir()
+            shutil.copy(QUALITY.ROOT / "examples/scrobble.log", package / "examples")
+            (package / "scrobbler").write_text(script, encoding="utf-8")
+            (package / "scrobbler").chmod(0o700)
+            self.checks.packaged_import(package, {**os.environ, "http_proxy": "http://127.0.0.1:1"}, "9.9.9")
+
+    def test_packaged_import_accepts_the_exact_german_workflow(self):
+        self.checks.timeout = 10
+        self.packaged_import()
+        record = self.checks.commands[0]
+        self.assertEqual(record["status"], "PASS")
+        self.assertEqual([request["method"] for request in record["requests"]], ["GET", "POST"])
+
+    def test_packaged_import_rejects_every_deviation(self):
+        self.checks.timeout = 10
+        done = 'print("Übermittlung abgeschlossen")'
+        for change, message in (
+                ((done, 'print("Submission complete")'), "in German"),
+                ((done, done + '\nprint("warning", file=sys.stderr)'), "in German"),
+                (("INFO : 3 Proto", "INFO : 2 Proto"), "in German"),
+                (("urlopen(reply[3], body).read()", ""), "one handshake and one submission"),
+                (('v="9.9.9"', 'v="9.9.8"'), "unexpected handshake"),
+                (("when += int(length)", "when += 1"), "exact packaged example tracks"),
+                (("log.unlink()", ""), "clear the imported copy"),
+                (("log.unlink()", "sys.exit(1)"), "exited 1")):
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.packaged_import(*change)
+                self.assertEqual(self.checks.commands[-1]["status"], "FAIL")
+
+    def test_hanging_packaged_import_is_bounded(self):
+        self.checks.timeout = 0.5
+        with self.assertRaisesRegex(ValueError, "exceeded"):
+            self.packaged_import("log.unlink()", "time.sleep(20)")
+        self.assertTrue(self.checks.commands[0]["timed_out"])
 
 
 if __name__ == "__main__":

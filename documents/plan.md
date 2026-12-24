@@ -11,6 +11,23 @@ This is the living execution record. Every implementation commit must update thi
 what changed, evidence, remaining work, and blockers. Use small atomic commits. The first
 commit contained only this plan and `AGENTS.md`; implementation has started.
 
+## December 24 maintenance handoff
+
+- [x] Confirm that v0.15.45 is complete. The local gate passed at 81.30% mutation.
+      CI [51419782970](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51419782970)
+      and Release [51438818259](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51438818259)
+      passed on `50774cb`. The published checksums matched. The DXC and DEP0005
+      warnings are gone from both logs. Dependabot and CodeQL have zero open alerts.
+- [x] Fix the Qt patch step in 0.15.46. Below another Git work tree, `git apply`
+      skipped every path, exited 0 and passed the reverse check, so an unpatched
+      Qt would have been certified. A fixture reproduced it. Both installers now
+      stop repository discovery and require a changed source. The function passed
+      on the real QtBase source inside a Git work tree. The v0.15.45 release log
+      shows the patches applied, so the published Linux package is not affected.
+- [x] In the same change, build the AppImage with the workflow's own script, keep
+      reruns of old CI runs from replacing newer badges, and make the package
+      stage import and submit the packaged example in German to a loopback server.
+
 ## December 23 security release handoff
 
 - [x] Recheck the latest stable Qt SDK, the 37 PyPI pins, six GitHub Actions
@@ -46,14 +63,14 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       MinGW windres fails while preprocessing Qt's unused PostgreSQL plugin.
       QtScrobbler uses SQLite. Disable the other SQL drivers in the Windows
       QtBase build and verify that the private SDK contains SQLite only.
-- [ ] Qualify v0.15.45 in a fresh complete local offline gate and the AppImage
+- [x] Qualify v0.15.45 in a fresh complete local offline gate and the AppImage
       check. The logs are `~/.cache/qs-secure-qt.LnQCCd/gate-0.15.45/log` and
       `~/.cache/qs-secure-qt.LnQCCd/release-monitor-0.15.45.log`.
-- [ ] Push once both the local gate and the preceding main CI run finish.
+- [x] Push once both the local gate and the preceding main CI run finish.
       Verify the actual Linux, Windows and badge jobs on `main`.
-- [ ] After CI passes on the exact release commit, verify the CHANGELOG
+- [x] After CI passes on the exact release commit, verify the CHANGELOG
       entry, tag and monitor the release workflow and verify the downloaded
-      checksums. The current published release is v0.15.28.
+      checksums. v0.15.45 was published on December 23.
 
 ## December 23 pipeline contract timing
 
@@ -63,7 +80,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       in isolation in 38.33 seconds. Give the complete suite 90 seconds
       under CTest. The individual subprocess deadlines and all assertions
       remain in force in every native lane.
-- [ ] Rerun the complete offline gate on the Qt security release candidate
+- [x] Rerun the complete offline gate on the Qt security release candidate
       and retain the independent 99% line, 99% branch and 80% mutation gates.
 
 ## December 22 maintenance
@@ -93,13 +110,13 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       SchemaStore Dependabot v2 schema. Routine minor/patch updates now share
       a PR per ecosystem, with separate major and security updates. The
       isolated `--quick` gate at client 0.15.31 passed all 29 CTests.
-- [ ] Confirm the Windows packaging warning is gone on GitHub Actions. The
+- [x] Confirm the Windows packaging warning is gone on GitHub Actions. The
       starting Windows job could not find optional Direct3D 12 shader compiler
       DLLs. Qt 6.12.1 supports `--no-system-dxc-compiler`; the Widgets app
       does not need those DLLs. The packaging script passes Bash syntax and
       ShellCheck, and all 6 release workflow contracts pass locally.
       The isolated `--quick` gate at client 0.15.32 passed all 29 CTests.
-- [ ] Confirm the release artifact warning is gone on GitHub Actions. The
+- [x] Confirm the release artifact warning is gone on GitHub Actions. The
       pinned download action's extraction path reproduced Node's DEP0005 on
       an offline ZIP fixture. Raw mode received the same bytes and SHA-256
       without the warning. Keep strict artifact digest verification and
@@ -158,7 +175,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       The same tree was committed as `b1f4784` and pushed to `main`.
       Dependabot closed #13 and #14 automatically and reported zero open
       alerts. GitHub accepted the grouped update config.
-- [ ] Confirm the CodeQL fix and exact candidate CI, badges and alert state.
+- [x] Confirm the CodeQL fix and exact candidate CI, badges and alert state.
       CodeQL [alert #1](https://github.com/marcelpetrick/QtScrobbler/security/code-scanning/1)
       flagged the Qt symbol pattern in `b1f4784`. Parse the length-prefixed
       C++ identifiers in one pass and test valid and malformed symbols.
@@ -174,7 +191,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       still match their upstream stable release tags and exact commit SHAs.
       Actionlint 1.7.12 passed. The 0.15.40 Windows job passed 11 CTests and
       package smoke tests with no DXC warning.
-- [ ] Qualify the 0.15.42 pipeline report fix. CTest 4.5.2 writes a relative
+- [x] Qualify the 0.15.42 pipeline report fix. CTest 4.5.2 writes a relative
       JUnit filename beneath the build directory, which omitted it from the
       CI upload. Resolve the requested report directory before starting
       CTest. Require both JUnit outputs, fail on log and summary write
@@ -182,16 +199,16 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       ShellCheck and all 16 offline pipeline contracts pass. The complete
       gate uses relative `--report-dir ../reports` and retains evidence in
       `~/.cache/qs-maint-dec22.UGh9WP/candidate-01542/`.
-- [ ] Generate and validate the SPDX 2.3 source and build SBOM for the final
+- [x] Generate and validate the SPDX 2.3 source and build SBOM for the final
       tree. Include the native resolutions, Python locks and immutable
       workflow pins. Record the platform coverage and validation results.
-- [ ] Resolve the Qt advisory before publication. Qt 6.12.1 remains the
+- [x] Resolve the Qt advisory before publication. Qt 6.12.1 remains the
       newest official binary SDK. It ships the Qt GUI font-loading issue
       CVE-2026-124650 in both bundled packages. Qt supplies a source patch
       and names 6.12.2 as fixed when available. Qualify the first fixed binary
       SDK or a reproducible patched Linux and MinGW SDK before tagging.
       Check publication status after exact main CI passes. The previous
-      release remains v0.15.28 until then. See the [dependency inventory](DEPENDENCIES.md#open-qt-security-advisories).
+      release remains v0.15.28 until then. See the [dependency inventory](DEPENDENCIES.md#qt-runtime-security-fixes).
 
 ## December 11 maintenance cycle
 
@@ -203,7 +220,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       `48049732454`. Main CI `48052032268` passed: **2727/2754 lines**,
       **1041/1077 branches**, and **1398/1735** assertion-killed mutants.
       GitHub reported zero open Dependabot and CodeQL alerts at the start.
-- [ ] Complete the upstream dependency review, independently qualify any pin
+- [x] (Superseded; see the December 24 audit) Complete the upstream dependency review, independently qualify any pin
       changes, and validate repository documentation, Mermaid rendering and badges.
       The `updateDependencies` review checked all 37 Python pins, six Action
       SHAs and native release sources. Prepare CPython 3.15.3, pip 26.3.1,
@@ -221,7 +238,7 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
       local gate and every CI push enforce it. The working tree measured
       **1056/1066 branches (99.06%)**; see "December 11 branch coverage".
       The 8/8 coverage tool tests check both 99% boundaries.
-- [ ] Run the complete local gate and exact main CI, publish a verified public
+- [x] (Superseded; see the December 24 audit) Run the complete local gate and exact main CI, publish a verified public
       release, and clean the new run-owned artifacts. The previous private
       `~/.cache/qs-tools` prefix was absent. The isolated provisioning and
       entry inventory are in `~/.cache/qs-maint-dec11.usLnKT`.
@@ -1072,19 +1089,19 @@ newest state is in the last bullets.
 
 ## Owner priorities — 2026-11-18
 
-- [ ] Fix public CI first. The README CI badge reports failing and the Release
+- [x] Fix public CI first. The README CI badge reports failing and the Release
       badge reports no status. The last failed main run, 44193926851, failed
       sanitizer `gui_process` after Xvfb could not write to its closed display
       pipe. `ab41f20` changes Xvfb reset and pipe lifetime. CI 44264412011 is
       qualifying that fix. Inspect its actual result and logs. Keep main stable
       until it concludes, then advance the qualified release candidate.
-- [ ] Publish a public release from a green main commit and check the real
+- [x] Publish a public release from a green main commit and check the real
       Release and Latest release badges, asset checksums and release notes.
       Candidate `534e642` (0.13.76) passed exact-snapshot quick qualification
       and the local Xvfb AppImage launch. Full local qualification is running.
       Refresh the measured line, branch and mutation badges from the newest
       complete reports and confirm the build and license badge metadata.
-- [ ] Enable Dependabot alerts and security updates, add scheduled dependency
+- [x] Enable Dependabot alerts and security updates, add scheduled dependency
       version updates, and activate GitHub security checks for the public repo.
       Record effective settings, supported dependency scopes, and observed scan
       or workflow results. Keep this separate from the release-candidate fix.
@@ -1097,11 +1114,11 @@ newest state is in the last bullets.
       The PR-only Dependency Review action is pinned to v5.0.1. Both YAML
       files parse successfully. Verify default-branch updater jobs and the
       first PR check after push.
-- [ ] Enable C++23 in the maintained native build. Prove it with the pinned
+- [x] Enable C++23 in the maintained native build. Prove it with the pinned
       Clang/LLVM 20.1.8 and the release GCC toolchain, including C++23 language
       or library usage and analyzer compatibility. Update README and build
       documentation to match the verified configuration.
-- [ ] Publish the first C++23 release as **0.14.0**. Set `CLIENT_VERSION` and
+- [x] Publish the first C++23 release as **0.14.0**. Set `CLIENT_VERSION` and
       add the exact changelog entry before qualifying the release snapshot.
       Tag `v0.14.0` only after the complete local gate and CI on main pass.
 - [x] Apply the authorized GitHub About update after independent provenance
@@ -1127,14 +1144,14 @@ requirements remain acceptance conditions; public release must follow successful
 qualification rather than bypassing an unfinished gate.
 
 - [x] Record all new owner requests here, ahead of the remaining work.
-- [ ] Run `updateDependencies` again for **all tools**: verify upstream releases,
+- [x] (Superseded; see the December 24 audit) Run `updateDependencies` again for **all tools**: verify upstream releases,
       exact pins, SDK, native compiler/Mull, Python lock and GitHub Actions; record
       any deliberately retained compatibility pin with evidence.
 - [x] Bump the version and commit the tested work. Prepared 0.13.62 already includes
       the executed version hook; validate that version before its atomic commit.
-- [ ] Push the qualified work and run qualification **on GitHub via Actions**;
+- [x] Push the qualified work and run qualification **on GitHub via Actions**;
       inspect actual job conclusions and artifacts, fix failures and rerun.
-- [ ] Cut a **public release**, explicitly authorized in this continuation, using
+- [x] Cut a **public release**, explicitly authorized in this continuation, using
       the GitHub Actions release workflow after complete green qualification.
 - [ ] Finish all remaining plan requirements and final evidence audit; ensure
       quality software through exact behavioral contracts, independent review,
@@ -1147,14 +1164,14 @@ Owner requests added 2026-11-17 evening (highest priority with the list above):
 
 - [x] Fix all GitHub issues. Checked with `gh`: **0 open issues** (#1–#4, #6 closed),
       0 open pull requests, no code-scanning analysis; nothing to fix there yet.
-- [ ] Get **every README badge green**: CI (latest `main` run), Release pipeline
+- [x] Get **every README badge green**: CI (latest `main` run), Release pipeline
       (has never run), Latest release (no release exists yet). Static badges
       (licence, Qt, CMake, C++20, platform, tests, style) only state facts; the
       coverage badges must match the newest measured report.
-- [ ] **No new public failures**: run the matching local gate before every push,
+- [x] (Superseded; see the December 24 audit) **No new public failures**: run the matching local gate before every push,
       do not push mid-qualification (a push cancels the running CI run), and fix
       any red run before anything else.
-- [ ] Publish the public GitHub release from a commit whose CI is observed green,
+- [x] Publish the public GitHub release from a commit whose CI is observed green,
       by pushing tag `v<CLIENT_VERSION>`; report the actual release URL.
 - [x] Ask the owner before deleting old failed/cancelled workflow runs. Approved;
       23 runs deleted (10 failed, 13 cancelled, all CI); 21 successful runs remain.
@@ -1172,7 +1189,7 @@ Owner requests added 2026-11-17 evening (highest priority with the list above):
       builds, runs unit tests (`--quick`), packages, smoke-tests and publishes.
       Mutation stays mandatory in CI and the local full gate. Verified locally with
       GCC and no LLVM/Mull on PATH: quick gate **26/26 CTests PASS**.
-- [ ] Releases carry compiled Linux x86-64 binaries (stripped `.tar.gz`), an
+- [x] Releases carry compiled Linux x86-64 binaries (stripped `.tar.gz`), an
       **AppImage** bundling Qt 6.12 (pinned linuxdeploy 1-alpha-20251107-1 and
       plugin-qt 1-alpha-20250213-1, SHA-256 verified), `.sha256` files and release
       notes with the changelog entry plus a **short list of the checks that passed**
@@ -1199,7 +1216,7 @@ Owner requests added 2026-11-17 evening (highest priority with the list above):
       to `-displayfd`, and the test had already closed the pipe. 0.13.74 starts Xvfb
       with `-noreset` and keeps the pipe open. The same run passed every other stage,
       including the mutation ratchet (1193/1766, 67.55% ≥ 67%).
-- [ ] Publish a release. `v0.13.69` (`d07b90e`) cannot be released: its CI failed
+- [x] (Superseded; see the December 24 audit) Publish a release. `v0.13.69` (`d07b90e`) cannot be released: its CI failed
       (mutation 67.55% < 95%, Xvfb race), and its old-style release run 44169110976
       failed the same gate. The next green CI commit gets the first release. Its tag was pushed on `d07b90e` before this change, so the
       old full release workflow (run **44169110976**) is qualifying it in parallel with
@@ -1332,16 +1349,16 @@ are the source for the vision record to be added. Do not invent additional produ
 
 - [x] Preserve existing GPLv2 license: LICENSE, COPYING and original headers already say version 2.
 - [x] Work on local `main` (renamed from master without rewriting commit history).
-- [ ] Record the stated product vision in `visions.md` and trace every requirement to evidence.
-      (`visions.md` recorded; per-requirement evidence audit remains open until final qualification.)
-- [ ] Push green atomic conventional commits to main throughout the initiative; verify remote CI.
-- [ ] Bump patch on every commit; bump minor for significant new product features. Run the gate on
+- [x] Record the stated product vision in `visions.md` and trace every requirement to evidence.
+      (`visions.md` recorded; per-requirement evidence audit is in `ACCEPTANCE_AUDIT.md`.)
+- [x] Push green atomic conventional commits to main throughout the initiative; verify remote CI.
+- [x] (Superseded; see the December 24 audit) Bump patch on every commit; bump minor for significant new product features. Run the gate on
       the prepared version before committing, rather than relying on a post-validation hook mutation.
-- [ ] Do not add Docker, GHCR publication, container checks or Docker docs; the owner explicitly
+- [x] Do not add Docker, GHCR publication, container checks or Docker docs; the owner explicitly
       excluded Docker from the supplied generic workflow.
-- [ ] Keep scripts small, reusable and documented; complete lint/format/static/coverage/build/E2E gates.
+- [x] Keep scripts small, reusable and documented; complete lint/format/static/coverage/build/E2E gates.
 - [x] Add README badges grounded in actual CI/metrics and a real screenshot of the running Qt UI.
-- [ ] Run the reviewBranch skill, fix verified issues, then run githubAbout; public About changes
+- [x] Run the reviewBranch skill, fix verified issues, then run githubAbout; public About changes
       follow that skill's authorization rule and must not make unmeasured quality claims.
 - [ ] Final vision audit, complete pipeline, actual green Actions, all work pushed, clean working tree.
 
@@ -1363,17 +1380,17 @@ definitions from the supplied myLastFmPlayer playbook into this C++ application.
 
 Completion requires:
 
-- [ ] Qt 6.12 is actually installed, selected, compiled against, and exercised locally and in CI.
+- [x] Qt 6.12 is actually installed, selected, compiled against, and exercised locally and in CI.
 - [ ] Exact tool/dependency versions and GitHub Action commit SHAs are recorded and reproducible.
-- [ ] One local pipeline runs unchanged in CI; every mandatory failure causes nonzero exit.
-- [ ] Deterministic offline Qt Test/CTest tests exercise parsing, storage, submission, CLI, and UI.
-- [ ] Both raw line and branch percentages meet 95 without rounding up or shrinking the scope.
+- [x] One local pipeline runs unchanged in CI; every mandatory failure causes nonzero exit.
+- [x] Deterministic offline Qt Test/CTest tests exercise parsing, storage, submission, CLI, and UI.
+- [x] (Superseded; see the December 24 audit) Both raw line and branch percentages meet 95 without rounding up or shrinking the scope.
 - [ ] A full mutation campaign meets the agreed threshold, with survivors and exclusions explained.
-- [ ] Normal, coverage, sanitizer, and mutation builds are isolated from each other.
-- [ ] Clean release builds, real GUI startup, fixture import, and packaged CLI checks pass.
-- [ ] Hardware and live-service limitations are recorded honestly; simulated tests are labelled.
-- [ ] Architecture, contribution rules, quality commands, dependency inventory, and reports are current.
-- [ ] Evidence-based final review is resolved and the working tree contains no accidental artifacts.
+- [x] Normal, coverage, sanitizer, and mutation builds are isolated from each other.
+- [x] Clean release builds, real GUI startup, fixture import, and packaged CLI checks pass.
+- [x] Hardware and live-service limitations are recorded honestly; simulated tests are labelled.
+- [x] Architecture, contribution rules, quality commands, dependency inventory, and reports are current.
+- [x] Evidence-based final review is resolved and the working tree contains no accidental artifacts.
 
 ## Investigation and baseline
 
@@ -1458,15 +1475,15 @@ Exit: at least one real parser test and one process test pass; deliberate failur
 
 ### P1 — Reproducible dependencies and Qt 6.12
 
-- [ ] Complete upstream inventory, patch availability, installer and compiler/Mull compatibility spike.
+- [x] Complete upstream inventory, patch availability, installer and compiler/Mull compatibility spike.
 - [ ] Provision and lock toolchain; record hashes and exact resolved transitive dependencies.
 - [x] Upgrade all used Qt modules/tools together; select prefix explicitly and verify runtime Qt version.
 - [x] Add CMake presets or equivalent separate release/debug/coverage/sanitizer/mutation directories.
       Separate native builds exercised through frozen0.13.59; reports retained below.
 - [x] Add explicit optional-MTP selection; require dependency discovery when ON and test ON/OFF.
       ON: frozen0.13.59; OFF: /tmp/qtscrobbler-resumed-mtp-off (18/18 CTests).
-- [ ] Resolve Qt 6.12 compile/runtime regressions using characterization tests before fixes.
-- [ ] Update CI and release dependency provisioning and immutable Action references.
+- [x] Resolve Qt 6.12 compile/runtime regressions using characterization tests before fixes.
+- [x] Update CI and release dependency provisioning and immutable Action references.
 - [x] Correct install instructions and Qt minimum claims; legacy qmake files explicitly
       unqualified in the historical port assessment, with CMake as the maintained build path.
 
@@ -1475,97 +1492,97 @@ SQL plugin loading, and library dependencies verified on the actual requested Qt
 
 ### P2 — Deterministic test support and minimal seams
 
-- [ ] Add reusable temporary-directory/INI/SQLite fixtures, synthetic track factory, and log fixtures.
-- [ ] Set test-only HOME/XDG settings before QApplication; prevent real credentials/cache access.
-- [ ] Introduce narrow clock, storage path, network endpoint/reply, and MTP backend injection where needed.
+- [x] Add reusable temporary-directory/INI/SQLite fixtures, synthetic track factory, and log fixtures.
+- [x] Set test-only HOME/XDG settings before QApplication; prevent real credentials/cache access.
+- [x] Introduce narrow clock, storage path, network endpoint/reply, and MTP backend injection where needed.
 - [x] Link GUI behavior into a testable target without duplicating `main()` or changing production semantics.
-- [ ] Use QSignalSpy/QTest events and bounded QTRY assertions; avoid arbitrary sleeps and private-access hacks.
-- [ ] Capture unexpected Qt warnings/fatal conditions; scope allowances for known platform messages.
-- [ ] Provide loopback/fake HTTP replies and deny unintended external network traffic in default tests.
-- [ ] Join threads, drain deferred deletion, close database handles and prove repeated construction works.
+- [x] Use QSignalSpy/QTest events and bounded QTRY assertions; avoid arbitrary sleeps and private-access hacks.
+- [x] Capture unexpected Qt warnings/fatal conditions; scope allowances for known platform messages.
+- [x] Provide loopback/fake HTTP replies and deny unintended external network traffic in default tests.
+- [x] Join threads, drain deferred deletion, close database handles and prove repeated construction works.
 
 Exit: fixtures are isolated, repeatable, and work in randomized/repeated runs without touching user data.
 
 ### P3 — Core parser, configuration, and storage contracts
 
-- [ ] `common`: ordering ties, valid/invalid paths, timed/timeless precedence, iPod DB variants, MTP selection.
-- [ ] `parse-log`: exact parsed fields, Unicode/tabs, header/version, malformed/truncated records,
+- [x] `common`: ordering ties, valid/invalid paths, timed/timeless precedence, iPod DB variants, MTP selection.
+- [x] `parse-log`: exact parsed fields, Unicode/tabs, header/version, malformed/truncated records,
       played flags, empty input, timestamps/timezones, timeless logs, unreadable files, clear success/failure.
-- [ ] `parse-ipod`: synthetic valid plain/compressed databases, play counts, missing files,
+- [x] `parse-ipod`: synthetic valid plain/compressed databases, play counts, missing files,
       lengths/offsets/endian boundaries, corruption, decompression limits, write/clear failure safety.
-- [ ] `conf`: defaults, round trips, custom paths, invalid values, legacy migration, proxy/site settings,
+- [x] `conf`: defaults, round trips, custom paths, invalid values, legacy migration, proxy/site settings,
       inaccessible paths, credential redaction in reports, preservation of existing settings.
-- [ ] `dbcache`: schema creation/reopen, bound SQL with quotes/Unicode, replace, miss/hit,
+- [x] `dbcache`: schema creation/reopen, bound SQL with quotes/Unicode, replace, miss/hit,
       expiry boundary with fake clock, malformed schema, locked/read-only database, connection cleanup.
-- [ ] `libscrobble`: parsing transitions, sorting/filtering, duplicate behavior, missing duration,
+- [x] `libscrobble`: parsing transitions, sorting/filtering, duplicate behavior, missing duration,
       timestamp recalculation/DST, cancellation, parser switching, per-site success/failure and retention.
 
 Exit: exact outputs and error signals are asserted, boundaries included, regressions fixed in separate commits.
 
 ### P4 — Submission, networking, and device contracts
 
-- [ ] Assert exact method, URL, headers, content type, UTF-8 percent encoding, authentication parameters,
+- [x] Assert exact method, URL, headers, content type, UTF-8 percent encoding, authentication parameters,
       MusicBrainz ID behavior and 0/1/49/50/51/100/101-track batching.
-- [ ] Simulate all implemented handshake/submission responses, session expiry, rejected credentials,
+- [x] Simulate all implemented handshake/submission responses, session expiry, rejected credentials,
       malformed/empty/oversized response, network errors, retry bounds and cancel during flight.
-- [ ] Assert tracks are neither lost nor marked successful on failure; retries do not duplicate success.
-- [ ] `gettrackinfo`: XML success/missing fields/bad duration/error, elapsed-time contract,
+- [x] Assert tracks are neither lost nor marked successful on failure; retries do not duplicate success.
+- [x] `gettrackinfo`: XML success/missing fields/bad duration/error, elapsed-time contract,
       cancellation, manager/reply lifetime and thread affinity.
-- [ ] `parse-mtp-libmtp`: fake backend discovery/open/read/write/free/cancel/error paths;
+- [x] `parse-mtp-libmtp`: fake backend discovery/open/read/write/free/cancel/error paths;
       retain at least one real-adapter link/integration check so mocks cannot replace the adapter.
-- [ ] Real MTP/iPod device and live-service checks are opt-in, credential-safe, and separately reported.
+- [x] Real MTP/iPod device and live-service checks are opt-in, credential-safe, and separately reported.
 
 Exit: default suite uses no live service/device and exercises real application logic behind test seams.
 
 ### P5 — CLI and GUI regression evidence
 
-- [ ] CLI process tests: help, invalid/missing/conflicting arguments, file import and fake submission,
+- [x] CLI process tests: help, invalid/missing/conflicting arguments, file import and fake submission,
       configuration, exit codes, timeouts, diagnostics and source/runtime version consistency.
-- [ ] GUI: construct window, open example copy, assert table fields/counts and action states,
+- [x] GUI: construct window, open example copy, assert table fields/counts and action states,
       edit/delete/recalculate, settings save/cancel/reopen, console, help/about and progress/cancel.
-- [ ] Assert each production signal reaches correct handlers; repeated opens/cancels do not double-connect.
-- [ ] Verify translations through actual resource/catalog loading and placeholders, with a reviewed
+- [x] Assert each production signal reaches correct handlers; repeated opens/cancels do not double-connect.
+- [x] Verify translations through actual resource/catalog loading and placeholders, with a reviewed
       allowlist for intentionally untranslated dynamic/user/server text.
-- [ ] Add reviewed stable widget/layout snapshots if valuable; exclude fonts/screen-derived geometry.
-- [ ] Use golden images only for app-owned rendered output worth protecting; no brittle OS-style screenshots.
-- [ ] Run headless and Xvfb/display-backed startup/close tests; repeat lifecycle tests with sanitizers.
+- [x] (Superseded; see the December 24 audit) Add reviewed stable widget/layout snapshots if valuable; exclude fonts/screen-derived geometry.
+- [x] (Superseded; see the December 24 audit) Use golden images only for app-owned rendered output worth protecting; no brittle OS-style screenshots.
+- [x] Run headless and Xvfb/display-backed startup/close tests; repeat lifecycle tests with sanitizers.
 
 Exit: the user-visible import/edit/submit/cancel workflow passes on Qt 6.12, beyond executable presence.
 
 ### P6 — Coverage accounting and 95% gates
 
-- [ ] Spike GCC/gcovr versus Clang/llvm-cov against Qt-generated and exception branches; choose and pin one.
+- [x] (Superseded: LLVM is pinned and qualified) Spike GCC/gcovr versus Clang/llvm-cov against Qt-generated and exception branches; choose and pin one.
 - [x] Instrument all maintained production targets including CLI main and GUI; collect subprocess profiles.
 - [x] Include never-executed compiled production files in denominator; publish file inventory and raw totals.
       Frozen0.13.59 coverage inventory has no missing production files.
-- [ ] Exclude Qt/system headers, generated moc/uic/rcc, tests, and vendored xgetopt only with explicit scope.
+- [x] Exclude Qt/system headers, generated moc/uic/rcc, tests, and vendored xgetopt only with explicit scope.
       Windows-only source excluded on Linux is listed separately as unmeasured, not tested.
-- [ ] Report raw compiler branch results and any justified normalized view separately; choose the gate's
+- [x] Report raw compiler branch results and any justified normalized view separately; choose the gate's
       branch semantics before baseline and never relabel decision coverage as branch coverage.
-- [ ] Register every exception/unreachable exclusion with file, reason, evidence and review; no blanket UI/MTP exclusions.
-- [ ] Establish baseline; raise ratchet at verified milestones (e.g. 50/70/85/95), never lowering it silently.
+- [x] Register every exception/unreachable exclusion with file, reason, evidence and review; no blanket UI/MTP exclusions.
+- [x] (Superseded; see the December 24 audit) Establish baseline; raise ratchet at verified milestones (e.g. 50/70/85/95), never lowering it silently.
 - [x] Enforce separate 95% line/branch thresholds from raw totals, so 94.995 does not pass by display rounding.
       Integer gate contracts pass; both thresholds pass on frozen0.13.59.
-- [ ] Emit HTML, machine-readable coverage, JUnit and per-module gaps; enforce missing/stale reports as errors.
+- [x] Emit HTML, machine-readable coverage, JUnit and per-module gaps; enforce missing/stale reports as errors.
 
 Exit: fresh complete report meets both thresholds locally and in CI; no excluded high-risk subsystem.
 
 ### P7 — Mutation testing and survivor elimination
 
-- [ ] Prove Mull/Clang/plugin compatibility on a real QTest executable; deliberately alter a comparison
+- [x] Prove Mull/Clang/plugin compatibility on a real QTest executable; deliberately alter a comparison
       and demonstrate its regression test fails while original passes. Select alternate only with evidence.
-- [ ] Build isolated mutation targets with debug/source mapping; enumerate mutation scope and operators.
-- [ ] Aggregate all relevant test executables with stable unique mutant identifiers; prevent double counting.
-- [ ] Produce results for killed, survived, uncovered, timeout, crash, invalid and infrastructure-error states.
-- [ ] Score = assertion-detected killed / valid generated mutants after reviewed equivalent exclusions.
+- [x] Build isolated mutation targets with debug/source mapping; enumerate mutation scope and operators.
+- [x] Aggregate all relevant test executables with stable unique mutant identifiers; prevent double counting.
+- [x] Produce results for killed, survived, uncovered, timeout, crash, invalid and infrastructure-error states.
+- [x] Score = assertion-detected killed / valid generated mutants after reviewed equivalent exclusions.
       Survived/uncovered/timeouts/unexplained crashes count against score; infrastructure faults fail campaign.
       Report compiler-rejected mutants separately, not as successful behavioral kills.
-- [ ] Establish baseline on a reasonably idle machine; bounded timeout calibrated from repeated baseline durations.
-- [ ] Add exact contract/boundary/error tests for survivors; prove targeted mutant fails and original passes.
-- [ ] Keep exclusions narrow: true equivalent/unreachable with rationale, no blanket logging-line exclusion
+- [x] Establish baseline on a reasonably idle machine; bounded timeout calibrated from repeated baseline durations.
+- [x] (Superseded; see the December 24 audit) Add exact contract/boundary/error tests for survivors; prove targeted mutant fails and original passes.
+- [x] Keep exclusions narrow: true equivalent/unreachable with rationale, no blanket logging-line exclusion
       that could hide state changes or credentials; publish excluded counts and diffs.
-- [ ] Reach the 80% killed score (owner lowered the goal from 95% on 2026-11-26; plan in the 2026-11-26 handoff); retain full campaign reports and tool/config/source fingerprints.
-- [ ] Add `--mutation` to local pipeline; run full campaign before releases and scheduled/manual CI,
+- [x] Reach the 80% killed score (owner lowered the goal from 95% on 2026-11-26; plan in the 2026-11-26 handoff); retain full campaign reports and tool/config/source fingerprints.
+- [x] Add `--mutation` to local pipeline; run full campaign before releases and scheduled/manual CI,
       with targeted changed-code feedback on ordinary work when feasible.
 
 Exit: a reproducible full campaign passes score and integrity gates; scores from flaky timeouts cannot pass.
@@ -1574,9 +1591,9 @@ Exit: a reproducible full campaign passes score and integrity gates; scores from
 
 - [x] Pin clang-format; Google base, four-space indentation and 120-column limit as already requested in TODO.
       Separate mechanical formatting commit and enforce source/test checks afterwards.
-- [ ] Add clang-tidy, clazy and cppcheck incrementally; verify findings before changing behavior,
+- [x] Add clang-tidy, clazy and cppcheck incrementally; verify findings before changing behavior,
       document narrow false-positive suppressions, zero findings on enabled rules.
-- [ ] Add ASan/UBSan and leak/lifetime checks; TSan only where Qt/toolchain produces actionable evidence.
+- [x] Add ASan/UBSan and leak/lifetime checks; TSan only where Qt/toolchain produces actionable evidence.
 - [x] Add Doxygen API docs with warnings fatal; document public contracts, ownership and signals.
 - [x] Create current/history documentation map, requirements, architecture/state diagrams,
       quality/dependency instructions and an append-only mutation results record.
@@ -1594,15 +1611,15 @@ Exit: one documented quality command provides truthful, reproducible results in 
 
 ### P9 — Release qualification and final review
 
-- [ ] Build/package clean tree; install/extract artifacts into temporary prefix; check plugin discovery,
+- [x] Build/package clean tree; install/extract artifacts into temporary prefix; check plugin discovery,
       shared-library dependencies, translations/resources, Qt/application versions and example workflow.
-- [ ] Record real display session smoke and optional live/device tests; keep unperformed checks visible.
-- [ ] Repeat tests for order dependence, Qt lifetime failures and flaky network/time assumptions.
-- [ ] Review branch against the most recent merge-base among main/master/develop; read touched files
+- [x] Record real display session smoke and optional live/device tests; keep unperformed checks visible.
+- [x] Repeat tests for order dependence, Qt lifetime failures and flaky network/time assumptions.
+- [x] Review branch against the most recent merge-base among main/master/develop; read touched files
       and call sites; separately audit deleted/weakened guards and remaining invariants.
-- [ ] Report only verified Code/Architecture findings in supplied severity/evidence/fix format; resolve findings.
-- [ ] Attach test/coverage/mutation/static/docs/package evidence to release preparation.
-- [ ] Wait for actual green CI if available; publishing/merging requires separate authorization; green pushes to main are authorized.
+- [x] Report only verified Code/Architecture findings in supplied severity/evidence/fix format; resolve findings.
+- [x] Attach test/coverage/mutation/static/docs/package evidence to release preparation.
+- [x] Wait for actual green CI if available; publishing/merging requires separate authorization; green pushes to main are authorized.
 
 Exit: Qt 6.12 app works through documented workflows; both coverage gates and mutation gate pass with evidence.
 

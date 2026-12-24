@@ -312,9 +312,10 @@ jobs:
           QTSCROBBLER_QT_TRANSLATIONS: ${{ runner.temp }}/qtscrobbler-qt/6.12.1/gcc_64/translations
           QMAKE: ${{ steps.qt.outputs.qt-root-dir }}/bin/qmake
           LINUXDEPLOY: ${{ runner.temp }}/appimage-tools/linuxdeploy-x86_64.AppImage
+          QTSCROBBLER_SOURCE_ROOT: ${{ github.workspace }}
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          APPIMAGE=$(tools/build_appimage.sh build dist "$VERSION" | tail -n 1)
+          APPIMAGE=$(.release-workflow/tools/build_appimage.sh build dist "$VERSION" | tail -n 1)
           # Record the bare file name so `sha256sum -c` works next to the download.
           (cd "$(dirname "$APPIMAGE")" && sha256sum "$(basename "$APPIMAGE")") > "$APPIMAGE.sha256"
           echo "path=$APPIMAGE" >> "$GITHUB_OUTPUT"

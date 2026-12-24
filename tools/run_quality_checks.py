@@ -6,16 +6,20 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from http.server import BaseHTTPRequestHandler
 import json
 import os
 from pathlib import Path
 import re
 import shlex
 import shutil
+import socketserver
 import subprocess
 import tarfile
 import tempfile
-from urllib.parse import unquote
+import threading
+import time
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_DOCS = (
@@ -162,6 +166,86 @@ class Checks:
         if not (self.reports / "api/html/index.html").is_file():
             raise ValueError("Doxygen did not generate its required HTML index")
 
+    def packaged_import(self, package: Path, environment: dict[str, str], version: str):
+        """Import the packaged example with the German CLI and submit it to a loopback server."""
+        requests = []
+
+        class Handler(BaseHTTPRequestHandler):
+            timeout = 5
+
+            def reply(self, content: str):
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content.encode())
+
+            def do_GET(self):
+                requests.append({"method": "GET", "target": self.path})
+                host = "http://127.0.0.1:%d" % self.server.server_address[1]
+                self.reply(f"OK\nfixture-session\n{host}/now\n{host}/submit\n")
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                requests.append({"method": "POST", "target": self.path, "body": body})
+                self.reply("OK\n")
+
+            def log_message(self, *_):
+                pass
+
+        example = package / "examples/scrobble.log"
+        original = example.read_bytes()
+        home = package / "import"
+        home.mkdir(mode=0o700)
+        imported = home / ".scrobbler.log"
+        imported.write_bytes(original)
+        environment = {name: value for name, value in environment.items() if not name.lower().endswith("_proxy")}
+        environment.update(HOME=str(home), XDG_CONFIG_HOME=str(home), XDG_CACHE_HOME=str(home),
+                           XDG_DATA_HOME=str(home), LC_ALL="de_DE.UTF-8", LANGUAGE="de_DE", TZ="UTC")
+        password_hash = "0123456789abcdef0123456789abcdef"
+        # The CLI rejects plays older than 30 days, so move the example's fixed times to now.
+        reference = int(time.time())
+        with socketserver.TCPServer(("127.0.0.1", 0), Handler) as server:
+            configuration = home / "fixture.ini"
+            configuration.write_text("[Custom]\nenabled=true\nconf_name=Offline fixture\nusername=demo\n"
+                                     f"password_hash={password_hash}\n"
+                                     f"handshake_host=127.0.0.1:{server.server_address[1]}\n")
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+            thread.start()
+            try:
+                output = self.command("packaged-import", [
+                    str(package / "scrobbler"), "--file", f"--location={home}", f"--config={configuration}",
+                    f"--recalc={reference}"], environment=environment, timeout=10)
+            finally:
+                server.shutdown()
+                thread.join()
+        record = self.commands[-1]
+        record.update(status="FAIL", requests=requests)
+        # The log holds stdout, then stderr: a diagnostic would follow the completion line.
+        if ("INFO : 3 Protokolleinträge erfolgreich eingelesen\n" not in output
+                or not output.endswith("\nÜbermittlung abgeschlossen\n")):
+            raise ValueError("packaged CLI did not report the complete import in German")
+        if [request["method"] for request in requests] != ["GET", "POST"] or requests[1]["target"] != "/submit":
+            raise ValueError("packaged CLI did not send exactly one handshake and one submission")
+        handshake = dict(parse_qsl(urlsplit(requests[0]["target"]).query, keep_blank_values=True))
+        stamp = handshake.get("t", "")
+        token = hashlib.md5((password_hash + stamp).encode(), usedforsecurity=False).hexdigest()
+        if handshake != {"hs": "true", "p": "1.2", "c": "qts", "v": version, "u": "demo", "t": stamp, "a": token}:
+            raise ValueError("packaged CLI sent an unexpected handshake")
+        expected = [("s", "fixture-session")]
+        for index, (artist, album, title, track, length, played) in enumerate((
+                ("Example Artist", "Example Album", "Morning Signal", 1, 210, reference - 635),
+                ("Example Artist", "Example Album", "Evening Echo", 2, 185, reference - 425),
+                ("Fictional Ensemble", "Demo Sessions", "Quiet Harbour", 3, 240, reference - 240))):
+            expected += [(f"{key}[{index}]", str(value)) for key, value in (
+                ("a", artist), ("t", title), ("b", album), ("m", "00000000-0000-0000-0000-000000000000"),
+                ("l", length), ("i", played), ("o", "P"), ("n", track), ("r", ""))]
+        expected.append(("portable", "1"))
+        if parse_qsl(requests[1]["body"], keep_blank_values=True) != expected:
+            raise ValueError("packaged CLI did not submit the exact packaged example tracks")
+        if imported.exists() or example.read_bytes() != original:
+            raise ValueError("packaged CLI must clear the imported copy and keep the packaged example")
+        record["status"] = "PASS"
+
     def package(self, build: Path):
         members = [build / "qtscrob", build / "scrobbler", ROOT / "LICENSE", ROOT / "README.md",
                    ROOT / "COPYING", ROOT / "documents", ROOT / "examples/scrobble.log", ROOT / "examples/README.md"]
@@ -192,6 +276,7 @@ class Checks:
             output = self.command("packaged-gui-help", [str(destination / "qtscrob"), "--help"],
                                   environment=environment, timeout=5)
             require_runtime_version(output, version, "QTScrob")
+            self.packaged_import(destination, environment, version)
             log = self.reports / "packaged-gui.log"
             gui_record = {"name": "packaged-gui", "command": [str(destination / "qtscrob")],
                           "status": "FAIL", "log": log.name, "startup_observation_seconds": 2}
@@ -221,7 +306,9 @@ class Checks:
             "archive": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
             "version": version, "gui_startup_seconds": 2,
             "runtime": "uses selected installed Qt SDK and host libraries; not a bundled standalone distribution",
-            "workflow_limit": "startup and CLI help only; real import/edit/submission covered by Qt Test suite",
+            "workflow_limit": "GUI startup and help, CLI help, and one German CLI import of the packaged example "
+                              "submitted to a loopback server; GUI import/edit and device imports are covered "
+                              "by the Qt Test suite only; no live service is contacted",
         }, indent=2) + "\n")
 
 

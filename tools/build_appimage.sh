@@ -7,6 +7,7 @@
 # Requires: QMAKE (Qt 6.12 qmake used for the build), LINUXDEPLOY (path to the pinned
 # linuxdeploy AppImage) and linuxdeploy-plugin-qt-x86_64.AppImage next to it or on PATH.
 # The release workflow downloads both tools and verifies their SHA-256 first.
+# Optional: QTSCROBBLER_SOURCE_ROOT selects the packaged source tree (default: this checkout).
 set -euo pipefail
 
 if [[ "$#" -ne 3 ]]; then
@@ -16,7 +17,7 @@ fi
 build_dir=$(realpath "$1")
 output_dir=$(realpath -m "$2")
 version=$3
-root_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+root_dir=$(cd "${QTSCROBBLER_SOURCE_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)
 : "${QMAKE:?set QMAKE to the Qt 6.12 qmake used for the build}"
 : "${LINUXDEPLOY:?set LINUXDEPLOY to the pinned linuxdeploy AppImage}"
 : "${QTSCROBBLER_QT_SOURCE_ARCHIVE:?set the patched Qt source archive}"

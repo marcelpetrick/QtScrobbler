@@ -30,6 +30,26 @@ fi
     exit 1
 }
 
+# Run from the source root. Inside another Git work tree, "git apply" skips every path
+# and still succeeds, so stop repository discovery and prove that the source changed.
+apply_production_patch() {
+    local patch=$1 changes
+    GIT_CEILING_DIRECTORIES=$(cd .. && pwd -P)
+    export GIT_CEILING_DIRECTORIES
+    changes=$(git apply --numstat --include='src/**' "$patch")
+    if [[ -z "$changes" ]]; then
+        echo "Patch selects no production source: $patch" >&2
+        return 1
+    fi
+    printf '%s\n' "$changes"
+    git apply --verbose --include='src/**' "$patch"
+    git apply --reverse --check --include='src/**' "$patch"
+    if git apply --check --include='src/**' "$patch" 2>/dev/null; then
+        echo "Patch did not change the source: $patch" >&2
+        return 1
+    fi
+}
+
 parent=$(dirname "$prefix")
 mkdir -p -- "$parent" "$reports"
 work=$(mktemp -d -- "$parent/.qtscrobbler-patched-qt.XXXXXX")
@@ -52,8 +72,7 @@ source_dir="$work/qtbase-everywhere-src-$version"
     cd "$source_dir"
     # The companion HTTP/2 patch and non-production hunks only modify upstream tests.
     for patch_name in "$font_patch" "$http2_patch"; do
-        git apply --verbose --include='src/**' "$work/$patch_name"
-        git apply --reverse --check --include='src/**' "$work/$patch_name"
+        apply_production_patch "$work/$patch_name"
     done
 ) 2>&1 | tee "$reports/qt-patch-application.txt"
 
