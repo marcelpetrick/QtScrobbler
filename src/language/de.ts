@@ -599,6 +599,13 @@
 (Grund: %1)</translation>
     </message>
     <message>
+        <location filename="../qt/src/qtscrob.cpp"/>
+        <source>The tracks were submitted, but could not be cleared from their source. Do not submit them again.
+(Reason: %1)</source>
+        <translation>Die Titel wurden übermittelt, konnten aber nicht aus ihrer Quelle gelöscht werden. Übermitteln Sie sie nicht erneut.
+(Grund: %1)</translation>
+    </message>
+    <message>
         <location filename="../qt/src/qtscrob.cpp" line="665"/>
         <source>Submission failed</source>
         <translation>Übermittlung fehlgeschlagen</translation>
@@ -1045,6 +1052,11 @@ Bitte treten Sie der Gruppe QTScrobbler auf Last.fm bei</translation>
         <location filename="../cli/app.cpp" line="260"/>
         <source>Submission complete</source>
         <translation>Übermittlung abgeschlossen</translation>
+    </message>
+    <message>
+        <location filename="../cli/app.cpp"/>
+        <source>Submitted, but the source could not be cleared. Do not submit it again: </source>
+        <translation>Übermittelt, aber die Quelle konnte nicht geleert werden. Nicht erneut übermitteln: </translation>
     </message>
     <message>
         <location filename="../cli/app.cpp" line="262"/>

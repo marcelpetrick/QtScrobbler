@@ -45,6 +45,7 @@ class Scrobble : public QObject {
     QMutex* mutex;
 
     QString error_str;
+    bool source_retained = false;
 
     QList<scrob_entry> entries;
     QList<log_entry> log_messages;
@@ -110,6 +111,8 @@ class Scrobble : public QObject {
     void update_track(scrob_entry, int);
     bool submit();
     QString get_error_str() { return error_str; }
+    // The last submission succeeded, but its log or play counts are still on the device.
+    bool get_source_retained() { return source_retained; }
     bool get_parser_busy() { return (parser == NULL) ? false : true; }
     void clear_method();
     int get_num_logs();

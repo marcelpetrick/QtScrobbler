@@ -125,6 +125,8 @@ int Scrobble::get_num_tracks() { return entries.size(); }
 scrob_entry Scrobble::get_track(int track_index) { return entries.at(track_index); }
 
 void Scrobble::remove_track(int track_index) {
+    // Active submissions refer to entries by position.
+    if (!submissions.isEmpty()) return;
     const bool pending_metadata = !zero_length_tracks.isEmpty();
     entries.erase(entries.begin() + track_index);
     if (pending_metadata) check_track_lengths();
@@ -311,6 +313,7 @@ bool Scrobble::check_age() {
 
 bool Scrobble::submit() {
     if (!submissions.isEmpty()) return false;
+    source_retained = false;
 
     if (!zero_length_tracks.isEmpty()) {
         add_log(LOG_ERROR, tr("Track lengths are still being fetched. Please wait before submitting."));
@@ -507,6 +510,7 @@ void Scrobble::parser_clear_finished(bool success, QString msg) {
     } else {
         add_log(LOG_ERROR, msg);
         error_str = msg;
+        source_retained = true;
     }
 
     // all done, next usage, if any, can create its own shiney new one.

@@ -226,6 +226,47 @@ class DBCacheTest : public QObject {
         QCOMPARE(logs.last().at(1).toString(), "DB: path could not be created: " + parent + "/child");
     }
 
+    void readOnlyDatabaseStillAnswersLookups() {
+        QTemporaryDir directory;
+        const auto clock = [] { return qint64(5000000000); };
+        {
+            DBCache writable(directory.path(), clock);
+            QVERIFY(writable.init());
+            writable.set_track_length("artist", "title", 180);
+        }
+        const QString filename = directory.filePath("qtscrob.db");
+        QVERIFY(QFile::setPermissions(filename, QFile::ReadOwner));
+        const auto restore =
+            qScopeGuard([filename] { QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner); });
+        if (QFile probe(filename); probe.open(QIODevice::ReadWrite)) {
+#ifdef Q_OS_LINUX
+            // The offline namespace maps this process to root. Repeat the test under ordinary file permissions.
+            probe.close();
+            QVERIFY(!qEnvironmentVariableIsSet("QTSCROBBLER_TEST_RESTRICTED"));
+            QProcess restricted;
+            auto environment = QProcessEnvironment::systemEnvironment();
+            environment.insert("QTSCROBBLER_TEST_RESTRICTED", "1");
+            restricted.setProcessEnvironment(environment);
+            restricted.start("setpriv",
+                             {"--bounding-set=-dac_override,-dac_read_search", "--inh-caps=-all", "--ambient-caps=-all",
+                              "--", QCoreApplication::applicationFilePath(), QTest::currentTestFunction()});
+            QVERIFY(restricted.waitForFinished(5000));
+            const QByteArray output = restricted.readAllStandardOutput();
+            QVERIFY2(restricted.exitStatus() == QProcess::NormalExit && restricted.exitCode() == 0, output.constData());
+            return;
+#else
+            QSKIP("This account can write read-only files, so the database cannot be protected");
+#endif
+        }
+        DBCache cache(directory.path(), clock);
+        QVERIFY(cache.init());
+        QCOMPARE(cache.get_track_length("artist", "title"), 180);
+        cache.set_track_length("artist", "title", 240);
+        cache.set_track_length("artist", "new", 240);
+        QCOMPARE(cache.get_track_length("artist", "title"), 180);
+        QCOMPARE(cache.get_track_length("artist", "new"), -1);
+    }
+
     void databaseCannotOpen() {
         QTemporaryDir directory;
         QVERIFY(QDir().mkpath(directory.filePath("qtscrob.db")));

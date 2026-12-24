@@ -256,8 +256,12 @@ class GuiTest : public QObject {
                 box->button(QMessageBox::Ok)->click();
             }
         });
+        auto* table = window.findChild<QTableWidget*>();
+        QCOMPARE(table->rowCount(), 3);
         window.parse(SCROBBLE_LOG, missing.path());
         QVERIFY(errorText.startsWith("Error parsing:"));
+        QCOMPARE(table->rowCount(), 0);
+        QVERIFY(openAction->isEnabled());
         QVERIFY(!window.scrob->get_parser_busy());
         window.scrob->conf->mru = {missing.path()};
         window.scrob->conf->auto_open = false;
@@ -1006,6 +1010,225 @@ class GuiTest : public QObject {
         window.deleteRow();
         QCOMPARE(table->rowCount(), 0);
         QVERIFY(open->isEnabled());
+    }
+
+    void iPodControlsOpenTheITunesDatabase() {
+        QTemporaryDir directory;
+        QVERIFY(QDir(directory.path()).mkpath("iPod_Control/iTunes"));
+        for (const QString name : {"Play Counts", "iTunesDB"}) {
+            QFile file(directory.filePath("iPod_Control/iTunes/" + name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        QTScrob window;
+        window.setupWindow();
+        window.scrob->conf->auto_open = true;
+        window.scrob->conf->mru = {directory.path()};
+        auto* action = menuAction(window, "Open iTunesDB");
+        auto* control = button(window, "Open iTunesDB");
+        QVERIFY(action && control);
+        QSignalSpy opened(window.scrob, &Scrobble::parsing_opened);
+        for (int attempt = 1; attempt <= 2; ++attempt) {
+            QString errorText;
+            QTimer::singleShot(0, &window, [&errorText] {
+                // The empty database is rejected. A log import would open the directory chooser instead.
+                auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                if (auto* box = qobject_cast<QMessageBox*>(dialog)) errorText = box->text();
+                if (dialog) dialog->reject();
+            });
+            if (attempt == 1)
+                action->trigger();
+            else
+                control->click();
+            QCoreApplication::processEvents();
+            QCOMPARE(opened.count(), attempt);
+            QVERIFY2(errorText.startsWith("Error parsing:"), qPrintable(errorText));
+        }
+    }
+
+#ifdef QTSCROBBLER_GUI_FAKE_MTP
+    void mtpButtonReadsTheDevice() {
+        EmptyMtpListing listing;
+        emptyMtp = &listing;
+        const auto reset = qScopeGuard([] { emptyMtp = nullptr; });
+        QTScrob window;
+        window.setupWindow();
+        auto* control = button(window, "Open MTP Device");
+        QVERIFY(control);
+        control->click();
+        QCOMPARE(listing.listed, 1);
+        QTRY_COMPARE_WITH_TIMEOUT(listing.released, 1, 1000);
+    }
+#endif
+
+    void deleteButtonAndSettingsActionAreConnected() {
+        QTemporaryDir directory;
+        QVERIFY(fixture(directory));
+        QTScrob window;
+        window.setupWindow();
+        window.parse(SCROBBLE_LOG, directory.path());
+        auto* table = window.findChild<QTableWidget*>();
+        auto* remove = button(window, "Delete selected item");
+        auto* settings = menuAction(window, "Settings");
+        QVERIFY(table && remove && settings);
+        table->selectRow(1);
+        answer(QMessageBox::Yes);
+        remove->click();
+        QCOMPARE(table->rowCount(), 2);
+        QCOMPARE(window.scrob->get_track(1).title, "Quiet Harbour");
+        QVERIFY(!window.findChild<Settings*>());
+        settings->trigger();
+        auto* dialog = window.findChild<Settings*>();
+        QVERIFY(dialog && dialog->isVisible());
+    }
+
+    void missingLengthSignalsDriveTheProgressDialog() {
+        HttpFixture server;
+        QVERIFY(server.isListening());
+        server.respond = [](const HttpFixture::Request&) {
+            return HttpFixture::Response{"<lfm status=\"ok\"><track><duration>235000</duration></track></lfm>"};
+        };
+        QTemporaryDir directory;
+        QFile log(directory.filePath(".scrobbler.log"));
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        const QByteArray contents =
+            "#AUDIOSCROBBLER/1.0\n#TZ/UTC\n#CLIENT/Fixture\n"
+            "Artist\tAlbum\tGUI missing one\t1\t0\tL\t1700000000\n"
+            "Artist\tAlbum\tGUI missing two\t2\t0\tL\t1700000300\n";
+        QCOMPARE(log.write(contents), contents.size());
+        log.close();
+        QTScrob window;
+        window.scrob->conf->proxy_host = "127.0.0.1";  // Metadata requests stay on this loopback peer.
+        window.scrob->conf->proxy_port = server.serverPort();
+        window.setupWindow();
+        // These listeners run after the window's own slots.
+        int maximum = -1;
+        int value = -1;
+        connect(window.scrob, &Scrobble::missing_times_start, &window, [&] {
+            if (auto* dialog = window.findChild<MissingTimeProgress*>())
+                maximum = dialog->findChild<QProgressBar*>()->maximum();
+        });
+        connect(window.scrob, &Scrobble::missing_times_progress, &window, [&] {
+            if (auto* dialog = window.findChild<MissingTimeProgress*>())
+                value = dialog->findChild<QProgressBar*>()->value();
+        });
+        QSignalSpy finished(window.scrob, &Scrobble::missing_times_finished);
+        window.parse(SCROBBLE_LOG, directory.path());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
+        QCOMPARE(maximum, 2);
+        QCOMPARE(value, 1);
+        QVERIFY(!window.findChild<MissingTimeProgress*>());
+        auto* table = window.findChild<QTableWidget*>();
+        QCOMPARE(table->item(0, 4)->text(), "235");
+        QCOMPARE(table->item(1, 4)->text(), "235");
+    }
+
+    void everyWayToCancelStopsAStalledSubmission_data() {
+        QTest::addColumn<QString>("way");
+        for (const char* way : {"controller", "escape", "close"}) QTest::newRow(way) << way;
+    }
+
+    void everyWayToCancelStopsAStalledSubmission() {
+        QFETCH(QString, way);
+        HttpFixture server;
+        QVERIFY(server.isListening());
+        server.respond = [](const HttpFixture::Request&) { return HttpFixture::Response{{}, 200, true}; };
+        QTemporaryDir directory;
+        QVERIFY(fixture(directory));
+        QTScrob window;
+        window.setupWindow();
+        for (auto& site : window.scrob->conf->sites) site.enabled = false;
+        auto& site = window.scrob->conf->sites[CONFIG_CUSTOM];
+        site.enabled = true;
+        site.conf_name = "Local fixture";
+        site.username = "fictional-user";
+        site.password_hash = "fictional-hash";
+        site.handshake_host = server.host();
+        window.scrob->conf->proxy_host.clear();
+        window.parse(SCROBBLE_LOG, directory.path());
+        window.scrob->recalc_now();
+        QSignalSpy finished(window.scrob, &Scrobble::submission_finished);
+        button(window, "Submit")->click();
+        auto* progress = window.findChild<Progress*>();
+        QVERIFY(progress);
+        QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 1, 2000);
+        QTimer dismissError;
+        connect(&dismissError, &QTimer::timeout, &window, [&] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                box->button(QMessageBox::Ok)->click();
+                dismissError.stop();
+            }
+        });
+        dismissError.start(1);
+        const QList<QWidget*> editing{window.findChild<QTableWidget*>(), button(window, "Delete selected item"),
+                                      button(window, "Recalc Date/Time")};
+        for (auto* widget : editing) QVERIFY(!widget->isEnabled());
+        window.findChild<QTableWidget*>()->selectAll();
+        window.deleteRow();  // Also reached by the Delete key. It must not ask or remove anything.
+        QCOMPARE(window.scrob->get_num_tracks(), 3);
+        // Emit only the signal. Scrobble's own fallback would otherwise cancel without the dialog.
+        if (way == "controller") emit window.scrob->signalCancelProgress();
+        if (way == "escape") QTest::keyClick(progress, Qt::Key_Escape);
+        if (way == "close") progress->close();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(finished.first().first().toBool(), false);
+        QTRY_VERIFY_WITH_TIMEOUT(statusBarShows(window, "Submission failed"), 2000);
+        QVERIFY(!window.findChild<Progress*>());
+        QCOMPARE(window.scrob->get_num_tracks(), 3);
+        for (auto* widget : editing) QVERIFY(widget->isEnabled());
+    }
+
+    void successfulSubmissionWarnsAboutAnUnclearedSource() {
+        HttpFixture server;
+        QVERIFY(server.isListening());
+        server.respond = [&server](const HttpFixture::Request&) {
+            const QByteArray host = "http://" + server.host().toLatin1();
+            return HttpFixture::Response{server.requests.size() == 1
+                                             ? "OK\nsession\n" + host + "/now\n" + host + "/submit\n"
+                                             : QByteArray("OK\n")};
+        };
+        QTemporaryDir directory;
+        QVERIFY(fixture(directory));
+        QTScrob window;
+        window.setupWindow();
+        for (auto& site : window.scrob->conf->sites) site.enabled = false;
+        auto& site = window.scrob->conf->sites[CONFIG_CUSTOM];
+        site.enabled = true;
+        site.conf_name = "Local fixture";
+        site.username = "fictional-user";
+        site.password_hash = "fictional-hash";
+        site.handshake_host = server.host();
+        window.scrob->conf->proxy_host.clear();
+        window.parse(SCROBBLE_LOG, directory.path());
+        window.scrob->recalc_now();
+        QVERIFY(QFile::remove(directory.filePath(".scrobbler.log")));
+        QString warning;
+        QTimer dismiss;
+        connect(&dismiss, &QTimer::timeout, &window, [&] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                warning = box->text();
+                dismiss.stop();
+                box->button(QMessageBox::Ok)->click();
+            }
+        });
+        dismiss.start(1);
+        button(window, "Submit")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!warning.isEmpty(), 3000);
+        QVERIFY2(warning.startsWith("The tracks were submitted, but could not be cleared from their source."),
+                 qPrintable(warning));
+        QVERIFY(warning.contains("(Reason: Failed to remove log file "));
+        QTRY_VERIFY_WITH_TIMEOUT(button(window, "Submit")->isEnabled(), 1000);
+        QVERIFY(statusBarShows(window, "Data submitted succesfully"));
+        QCOMPARE(window.findChild<QTableWidget*>()->rowCount(), 0);
+    }
+
+    void aboutCloseButtonClosesTheDialog() {
+        QTScrob window;
+        About about(&window);
+        about.show();
+        auto* close = about.findChild<QPushButton*>("btnClose");
+        QVERIFY(close && about.isVisible());
+        close->click();
+        QVERIFY(!about.isVisible());
     }
 
     void recalculateFromDisplayedTime() {

@@ -1,9 +1,10 @@
 # Translation catalogs and runtime checks
 
 QtScrobbler ships German (`de`) and Polish (`pl`) catalogs. The application selects
-its localized `:/language.qm` resource through Qt's locale handling. The tests set
-`QLocale` explicitly; they do not require `de_DE.UTF-8` or another locale to be
-installed in the operating system.
+its localized `:/language.qm` resource through Qt's locale handling. The
+`translations` test sets `QLocale` explicitly and needs no installed locale. The
+`cli` and `gui_process` tests start the binaries with `LC_ALL=de_DE.UTF-8`, so
+that locale must be installed in the operating system.
 
 ## Catalog scope
 
@@ -19,6 +20,8 @@ Measured after extraction with Qt Linguist 6.12.0 on 2026-11-17:
 | German | 223 | 223 | 0 | 46 | 41 |
 | Polish | 223 | 223 | 0 | 46 | 41 |
 
+Four entries added on 2026-12-11 and two on 2026-12-24 raised the active count to 229 per catalog.
+
 Historical entries remain in the TS files for reference and are not compiled into
 runtime translations. Thirty-three existing entries per catalog were recovered
 from the inactive history; the remaining active messages now have translations.
@@ -26,7 +29,7 @@ Every active message preserves the source's complete placeholder multiset,
 including `%1` through `%5` and repeated placeholders.
 
 An identical source and translation is not a fallback. The runtime test requires a
-nonempty `QTranslator::translate()` result for all 223 active entries in each
+nonempty `QTranslator::translate()` result for all 229 active entries in each
 language, and compares it with the corresponding TS text. The 41 identical entries
 per catalog are reviewed vocabulary or notation:
 
@@ -56,7 +59,7 @@ wrapped in `tr()` have translated bodies; unmarked technical diagnostics remain
 English. User-entered track metadata, credentials and service responses are data
 and are displayed as supplied.
 
-The 223-entry scope is the extracted translatable-message inventory, not a claim
+The 229-entry scope is the extracted translatable-message inventory, not a claim
 that all product text is localized. The static HTML help body and the GUI
 executable's command-line help are currently English. They are visible limitations,
 not catalog successes or blanket exclusions from a localization percentage.

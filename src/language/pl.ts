@@ -599,6 +599,13 @@
 (Powód: %1)</translation>
     </message>
     <message>
+        <location filename="../qt/src/qtscrob.cpp"/>
+        <source>The tracks were submitted, but could not be cleared from their source. Do not submit them again.
+(Reason: %1)</source>
+        <translation>Utwory zostały przesłane, ale nie można ich usunąć ze źródła. Nie przesyłaj ich ponownie.
+(Powód: %1)</translation>
+    </message>
+    <message>
         <location filename="../qt/src/qtscrob.cpp" line="665"/>
         <source>Submission failed</source>
         <translation>Przesyłanie nie powiodło się</translation>
@@ -1047,6 +1054,11 @@ na last.fm</translation>
         <location filename="../cli/app.cpp" line="260"/>
         <source>Submission complete</source>
         <translation>Przesyłanie zakończone</translation>
+    </message>
+    <message>
+        <location filename="../cli/app.cpp"/>
+        <source>Submitted, but the source could not be cleared. Do not submit it again: </source>
+        <translation>Przesłano, ale nie można wyczyścić źródła. Nie przesyłaj ponownie: </translation>
     </message>
     <message>
         <location filename="../cli/app.cpp" line="262"/>

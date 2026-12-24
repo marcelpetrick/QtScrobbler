@@ -328,6 +328,9 @@ void QTScrob::parse(SCROBBLE_METHOD method, QString fileDir) {
 
 void QTScrob::parsed(bool success) {
     if (!success) {
+        // The previous import is gone. Its rows must not stay editable.
+        loadtable();
+        set_open_buttons();
         QMessageBox::warning(this, QCoreApplication::applicationName(),
                              tr("Error parsing: %1").arg(scrob->get_error_str()));
         return;
@@ -436,6 +439,7 @@ void QTScrob::recalcDT(void) {
 }
 
 void QTScrob::deleteRow() {
+    if (!btnDelete->isEnabled()) return;
     if (logTable->rowCount()) {  // Items are displayed.
         if (logTable->selectedItems().isEmpty()) {
             return;
@@ -544,6 +548,8 @@ void QTScrob::scrobble() {
 
     lblStatus->setText(tr("Submitting data to server..."));
     btnSubmit->setEnabled(false);
+    // Submitting filters and sorts the tracks, so the rows no longer match them.
+    set_editing_enabled(false);
 
     if (scrob->submit() && !scrob->submissions.isEmpty()) {
         winProgress = new Progress(this);
@@ -561,6 +567,12 @@ void QTScrob::scrobbled(bool success) {
 
     if (success) {
         lblStatus->setText(tr("Data submitted succesfully"));
+        if (scrob->get_source_retained())
+            QMessageBox::warning(
+                this, QCoreApplication::applicationName(),
+                tr("The tracks were submitted, but could not be cleared from their source. Do not submit them "
+                   "again.\n(Reason: %1)")
+                    .arg(scrob->get_error_str()));
     } else {
         QMessageBox::warning(
             this, QCoreApplication::applicationName(),
@@ -572,6 +584,13 @@ void QTScrob::scrobbled(bool success) {
     scrob->clear_method();
     set_open_buttons();
     btnSubmit->setEnabled(true);
+    set_editing_enabled(true);
+}
+
+void QTScrob::set_editing_enabled(bool enabled) {
+    logTable->setEnabled(enabled);
+    btnDelete->setEnabled(enabled);
+    btnRecalcDT->setEnabled(enabled);
 }
 
 void QTScrob::set_open_buttons() {

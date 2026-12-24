@@ -435,6 +435,27 @@ class CliTest : public QObject {
         QVERIFY(!QFile::exists(file));
     }
 
+#ifdef Q_OS_LINUX
+    void unclearedSourceHasItsOwnExitCode() {
+        QTemporaryDir directory;
+        FakeScrobbleServer server;
+        QVERIFY(server.listenLocally());
+        const QString file = directory.filePath(".scrobbler.log");
+        QVERIFY(write(file, log(QDateTime::currentSecsSinceEpoch() - 60)));
+        const QString configuration = config(directory.path(), server.host());
+        // The child has read the log before it connects, so removing it now makes the final cleanup fail.
+        connect(&server, &QTcpServer::newConnection, &server, [&file] { QFile::remove(file); });
+        const Result result = run({"-f", "-l", directory.path(), "-c", configuration, "-v", "0"}, directory.path());
+        QVERIFY2(result.started && !result.timedOut, diagnostics(result).constData());
+        QCOMPARE(result.exitStatus, QProcess::NormalExit);
+        QCOMPARE(server.requests.size(), 2);
+        QCOMPARE(result.exitCode, 3);
+        QCOMPARE(result.output, "ERROR: Failed to remove log file " + file.toUtf8() + '\n');
+        QCOMPARE(result.error, "Submitted, but the source could not be cleared. Do not submit it again: " +
+                                   ("Failed to remove log file " + file).toUtf8() + '\n');
+    }
+#endif
+
     void missingDurationIsResolvedBeforeSubmission() {
         QTemporaryDir directory;
         FakeScrobbleServer server;

@@ -38,6 +38,8 @@ Progress::Progress(QTScrob* parent) : QDialog(parent) {
     btn_cancel = new QPushButton(tr("Cancel"), this);
 
     connect(btn_cancel, &QPushButton::clicked, this, &Progress::cancel);
+    // Without this, Escape or the close button would hide the only way to stop a stalled submission.
+    connect(this, &QDialog::rejected, this, &Progress::cancel);
 
     QHashIterator<int, Submit*> i(qtscrob->scrob->submissions);
     while (i.hasNext()) {

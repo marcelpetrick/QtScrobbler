@@ -126,6 +126,44 @@ class ConfTest : public QObject {
         QVERIFY(!written.value("Last.fm/enabled").toBool());
     }
 
+    void storedScalarsOutsideTheirRangeFallBack_data() {
+        QTest::addColumn<QString>("offset");
+        QTest::addColumn<QString>("port");
+        QTest::addColumn<int>("expectedOffset");
+        QTest::addColumn<int>("expectedPort");
+        QTest::newRow("upper-bounds") << "53100" << "65535" << 53100 << 65535;
+        QTest::newRow("lower-bounds") << "-45900" << "0" << -45900 << 0;
+        QTest::newRow("above-range") << "53101" << "65536" << 0 << 0;
+        QTest::newRow("below-range") << "-45901" << "-1" << 0 << 0;
+        QTest::newRow("not-numeric") << "two hours" << "http" << 0 << 0;
+        QTest::newRow("integer-overflow") << "4294967296" << "4294967297" << 0 << 0;
+    }
+
+    void storedScalarsOutsideTheirRangeFallBack() {
+        QFETCH(QString, offset);
+        QFETCH(QString, port);
+        QFETCH(int, expectedOffset);
+        QFETCH(int, expectedPort);
+        QTemporaryDir directory;
+        const QString path = directory.filePath("settings.ini");
+        // The older layout keeps the same keys, but its upgrade reads them separately.
+        for (const bool legacy : {false, true}) {
+            {
+                QSettings stored(path, QSettings::IniFormat);
+                stored.clear();
+                if (legacy) stored.setValue("application/lastDirectory", "/music");
+                stored.setValue("application/utc_offset", offset);
+                stored.setValue("application/tz_override", "not a boolean");
+                stored.setValue("proxy/proxy_port", port);
+            }
+            Conf conf;
+            conf.set_custom_location(path);
+            QCOMPARE(conf.utc_offset, expectedOffset);
+            QCOMPARE(conf.proxy_port, expectedPort);
+            QVERIFY(conf.tz_override);  // QVariant treats any text except "", "0" and "false" as true.
+        }
+    }
+
     void defaults() {
         Conf conf;
         QVERIFY(conf.load_config());

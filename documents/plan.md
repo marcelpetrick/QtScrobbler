@@ -27,6 +27,17 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
 - [x] In the same change, build the AppImage with the workflow's own script, keep
       reruns of old CI runs from replacing newer badges, and make the package
       stage import and submit the packaged example in German to a loopback server.
+- [x] Fix five defects in 0.15.47 that the review of v0.15.13 to v0.15.45 found.
+      Removing a row during a submission wrote past the track list or marked the
+      wrong track as sent. A failed import left rows of the previous one editable.
+      Closing the
+      progress window of a stalled submission left the main window locked.
+      A source that could not be cleared was reported as plain success, which
+      invited duplicate scrobbles; the GUI now warns and the CLI exits with 3.
+      Stored ports and UTC offsets outside their range wrapped or were accepted.
+- [x] Add the missing tests from the plan audit: invalid settings, a read-only
+      cache under ordinary file permissions, duplicate tracks, recalculation across
+      daylight saving, and every signal connection that no test covered.
 
 ## December 23 security release handoff
 

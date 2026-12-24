@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Marcel Petrick
 
+#include <time.h>
+
 #include <QCoreApplication>
 #include <QPointer>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -1405,6 +1408,146 @@ class ScrobbleTest : public QObject {
         QCOMPARE(parsed.size(), 0);
         QVERIFY(!scrobble.get_parser_busy());
         QCOMPARE(scrobble.get_error_str(), "Error - asked to use an unknown Parser!");
+    }
+
+    void removalDuringSubmissionIsRefused() {
+        LocalService service;
+        QVERIFY(service.listen());
+        service.submissionDelay = 50;
+        Scrobble scrobble;
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        const int recent = static_cast<int>(scrobble.get_gmt()) - 600;
+        QVERIFY(loadTracks(scrobble, directory.path(),
+                           {{"Artist", "First", 180, recent}, {"Artist", "Second", 180, recent}}));
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(service.requests.size(), 2, 2000);
+        scrobble.remove_track(0);  // The pending reply marks both entries by position.
+        QCOMPARE(scrobble.get_num_tracks(), 2);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(finished.first()[0].toBool(), true);
+        QCOMPARE(scrobble.get_num_tracks(), 0);
+        QVERIFY(!scrobble.get_source_retained());
+    }
+
+    void uncleanedSourceIsReportedAfterSuccess() {
+        LocalService service;
+        QVERIFY(service.listen());
+        Scrobble scrobble;
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        const QList<Track> tracks{{"Artist", "Sent", 180, static_cast<int>(scrobble.get_gmt()) - 600}};
+        QVERIFY(loadTracks(scrobble, directory.path(), tracks));
+        const QString source = directory.filePath(".scrobbler.log");
+        QVERIFY(QFile::remove(source));  // Removing the source again fails for every account.
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(finished.first()[0].toBool(), true);
+        QVERIFY(scrobble.get_source_retained());
+        QCOMPARE(scrobble.get_error_str(), "Failed to remove log file " + source);
+        QVERIFY(loadTracks(scrobble, directory.path(), tracks));
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 2000);
+        QCOMPARE(finished.last()[0].toBool(), true);
+        QVERIFY(!scrobble.get_source_retained());
+    }
+
+    void duplicateTracksAreListedAndSubmittedIndividually() {
+        LocalService service;
+        QVERIFY(service.listen());
+        Scrobble scrobble;
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        const int recent = static_cast<int>(scrobble.get_gmt()) - 600;
+        const Track duplicate{"Artist", "Repeated", 180, recent};
+        QVERIFY(loadTracks(scrobble, directory.path(), {duplicate, duplicate}));
+        QCOMPARE(scrobble.get_num_tracks(), 2);
+        for (int i = 0; i < 2; ++i) {
+            QCOMPARE(scrobble.get_track(i).title, "Repeated");
+            QCOMPARE(scrobble.get_track(i).when, recent);
+        }
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        QCOMPARE(finished.first()[0].toBool(), true);
+        QCOMPARE(service.requests.size(), 2);
+        const QByteArray body = service.requests[1].mid(service.requests[1].indexOf("\r\n\r\n") + 4);
+        const QUrlQuery fields(QString::fromUtf8(body));
+        for (const QString key : {"[0]", "[1]"}) {
+            QCOMPARE(fields.queryItemValue("t" + key, QUrl::FullyDecoded), "Repeated");
+            QCOMPARE(fields.queryItemValue("i" + key), QString::number(recent));
+        }
+        QVERIFY(!fields.hasQueryItem("t[2]"));
+        QCOMPARE(scrobble.get_num_tracks(), 0);
+        QVERIFY(!QFile::exists(directory.filePath(".scrobbler.log")));
+    }
+
+    void recalculationAcrossDaylightSavingKeepsElapsedTime_data() {
+        QTest::addColumn<int>("change");
+        QTest::addColumn<int>("offsetBefore");
+        QTest::addColumn<int>("offsetAfter");
+        QTest::newRow("spring-forward") << 1774746000 << 3600 << 7200;  // 2026-03-29 01:00 UTC
+        QTest::newRow("fall-back") << 1792890000 << 7200 << 3600;       // 2026-10-25 01:00 UTC
+    }
+
+    void recalculationAcrossDaylightSavingKeepsElapsedTime() {
+        QFETCH(int, change);
+        QFETCH(int, offsetBefore);
+        QFETCH(int, offsetAfter);
+        const bool wasSet = qEnvironmentVariableIsSet("TZ");
+        const QByteArray previous = qgetenv("TZ");
+        const auto restore = qScopeGuard([wasSet, previous] {
+            if (wasSet)
+                qputenv("TZ", previous);
+            else
+                qunsetenv("TZ");
+            tzset();
+        });
+        qputenv("TZ", "Europe/Berlin");
+        tzset();
+#ifndef Q_OS_WIN32
+        // The Windows C runtime does not understand IANA names. Elsewhere, prove the change is active.
+        QCOMPARE(QDateTime::fromSecsSinceEpoch(change - 1).offsetFromUtc(), offsetBefore);
+        QCOMPARE(QDateTime::fromSecsSinceEpoch(change).offsetFromUtc(), offsetAfter);
+#else
+        Q_UNUSED(offsetBefore);
+        Q_UNUSED(offsetAfter);
+#endif
+        Scrobble scrobble;
+        QTemporaryDir directory;
+        // Import fills missing timestamps backwards from the first known one, across the change.
+        QVERIFY(loadTracks(
+            scrobble, directory.path(),
+            {{"Artist", "First", 300, 0}, {"Artist", "Second", 240, 0}, {"Artist", "Known", 180, change + 60}}));
+        QCOMPARE(scrobble.get_track(2).when, change + 60);
+        QCOMPARE(scrobble.get_track(1).when, change - 180);
+        QCOMPARE(scrobble.get_track(0).when, change - 480);
+        scrobble.recalc_dt(change + 300);
+        QCOMPARE(scrobble.get_track(2).when, change + 120);
+        QCOMPARE(scrobble.get_track(1).when, change - 120);
+        QCOMPARE(scrobble.get_track(0).when, change - 420);
+    }
+
+    void collaboratorLogsReachTheController() {
+        LocalService service;
+        QVERIFY(service.listen());
+        service.handshakeReply = "BADAUTH\n";
+        Scrobble scrobble;
+        QStringList messages;
+        for (int i = 0; i < scrobble.get_num_logs(); ++i) messages.append(scrobble.get_log(i).msg);
+        QVERIFY2(messages.contains("Conf: Success on read/write"), qPrintable(messages.join('\n')));
+        QVERIFY2(messages.contains("DB: tables: "), qPrintable(messages.join('\n')));
+        service.configure(scrobble);
+        QTemporaryDir directory;
+        QVERIFY(loadTracks(scrobble, directory.path(),
+                           {{"Artist", "Keep", 180, static_cast<int>(scrobble.get_gmt()) - 60}}));
+        QSignalSpy finished(&scrobble, &Scrobble::submission_finished);
+        QVERIFY(scrobble.submit());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 2000);
+        // A handshake failure reaches the user only through Submit::add_log.
+        QCOMPARE(scrobble.get_error_str(), "Last.fm: Handshake Failed - authentication problem");
     }
 
     void proxyConfigurationAndReset() {

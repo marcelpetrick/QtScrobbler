@@ -102,6 +102,7 @@ class QTScrob : public QMainWindow {
     void DT_labels();
     void connectSlots();
     void set_open_buttons();
+    void set_editing_enabled(bool);
 
     // Play Counts
     quint32 entrylen, playcount, dateplayed, bookmark;

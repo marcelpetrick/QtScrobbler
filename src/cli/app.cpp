@@ -247,6 +247,12 @@ void app::parsed(bool success) {
 }
 
 void app::scrobbled(bool success) {
+    if (success && scrob->get_source_retained()) {
+        QTextStream(stderr) << tr("Submitted, but the source could not be cleared. Do not submit it again: ")
+                            << scrob->get_error_str() << Qt::endl;
+        exit(3);
+        return;
+    }
     if (success)
         QTextStream(stdout) << tr("Submission complete") << Qt::endl;
     else

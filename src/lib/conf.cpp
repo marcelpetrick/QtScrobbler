@@ -18,6 +18,20 @@
 
 #include "conf.h"
 
+namespace {
+// The offsets the settings dialog can show: -12:45 to +14:45.
+constexpr int MIN_UTC_OFFSET = -(12 * 3600 + 45 * 60);
+constexpr int MAX_UTC_OFFSET = 14 * 3600 + 45 * 60;
+// A port outside 16 bits would silently wrap.
+constexpr int MAX_PORT = 65535;
+
+int bounded_int(const QVariant& value, int minimum, int maximum) {
+    // toInt() wraps text such as "4294967297" to 1, so check the 64-bit value.
+    const qlonglong number = value.toLongLong();
+    return number >= minimum && number <= maximum ? static_cast<int>(number) : 0;
+}
+}  // namespace
+
 Conf::Conf()
     : utc_offset(0),
       auto_open(false),
@@ -90,7 +104,7 @@ bool Conf::load_config() {
     }
 
     settings->beginGroup("application");
-    utc_offset = settings->value("utc_offset", "").toInt();
+    utc_offset = bounded_int(settings->value("utc_offset", ""), MIN_UTC_OFFSET, MAX_UTC_OFFSET);
     tz_override = settings->value("tz_override", false).toBool();
     auto_open = settings->value("auto_open", true).toBool();
     del_apple_playlist = settings->value("del_apple_playlist", false).toBool();
@@ -99,7 +113,7 @@ bool Conf::load_config() {
     settings->endGroup();
     settings->beginGroup("proxy");
     proxy_host = settings->value("proxy_host", "").toString();
-    proxy_port = settings->value("proxy_port", "").toInt();
+    proxy_port = bounded_int(settings->value("proxy_port", ""), 0, MAX_PORT);
     proxy_user = settings->value("proxy_user", "").toString();
     proxy_pass = settings->value("proxy_pass", "").toString();
     settings->endGroup();
@@ -160,14 +174,14 @@ bool Conf::upgrade_from_0_10() {
     sites[CONFIG_LASTFM].password_hash = settings->value("password", "").toString();
     // turn lastdirectory into mru entry
     mru.append(settings->value("lastDirectory", "").toString());
-    utc_offset = settings->value("utc_offset", "").toInt();
+    utc_offset = bounded_int(settings->value("utc_offset", ""), MIN_UTC_OFFSET, MAX_UTC_OFFSET);
     tz_override = settings->value("tz_override", "false").toBool();
     auto_open = settings->value("checkAutoOpen", "true").toBool();
     del_apple_playlist = settings->value("checkDelPlayList", "false").toBool();
     settings->endGroup();
     settings->beginGroup("proxy");
     proxy_host = settings->value("proxy_host", "").toString();
-    proxy_port = settings->value("proxy_port", "").toInt();
+    proxy_port = bounded_int(settings->value("proxy_port", ""), 0, MAX_PORT);
     proxy_user = settings->value("proxy_user", "").toString();
     proxy_pass = settings->value("proxy_pass", "").toString();
     settings->endGroup();
