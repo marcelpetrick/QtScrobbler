@@ -38,6 +38,22 @@ commit contained only this plan and `AGENTS.md`; implementation has started.
 - [x] Add the missing tests from the plan audit: invalid settings, a read-only
       cache under ordinary file permissions, duplicate tracks, recalculation across
       daylight saving, and every signal connection that no test covered.
+- [x] Recheck upstream on December 24. All 37 Python pins, the six Actions, CMake,
+      Cppcheck, zlib and Qt 6.12.1 are the latest stable versions. No pin changed.
+      Mull 0.40.0 appeared on December 23. The owner deferred all further
+      mutation work, so 0.39.2 stays.
+- [x] Audit every open item in this file against the code, and trace each vision
+      requirement in the [acceptance audit](ACCEPTANCE_AUDIT.md#december-24-audit).
+- [ ] Publish v0.15.48. The local gate runs every stage except mutation testing,
+      as the owner asked. Main CI still runs the 80% mutation gate, and the release
+      workflow requires that CI result. Evidence is in `~/.cache/qs-dec24/`.
+
+Still open, and not blocking the release:
+
+- The live Last.fm and physical device checks need the owner. See the
+  [manual procedure](ACCEPTANCE.md#manual-owner-checks).
+- Ubuntu apt packages in CI are recorded per run but not version-locked.
+- Mutation survivors are not all explained. This is deferred with Mull 0.40.0.
 
 ## December 23 security release handoff
 

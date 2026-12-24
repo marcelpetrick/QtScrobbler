@@ -18,11 +18,14 @@ CMake/CTest 4.5.2, and the Qt 6.12.1 Linux SDK with qtbase, qtdeclarative, qttoo
 and ICU archives. The Linux jobs in CI and Release install the exact bootstrap
 and quality locks into an isolated Python 3.15.3 environment before invoking aqt.
 The shared Qt installer checks all five SDK archives against committed SHA-256 hashes.
+`tools/install_patched_qt_linux.sh` then rebuilds QtBase 6.12.1 from verified source
+with the vendor security fixes. The pipeline uses this patched prefix.
 GitHub Actions are referenced by immutable commit SHAs.
 
 A parallel `windows` job on Windows Server 2025 installs CMake 4.5.2, the
 checksum-pinned Qt 6.12.1 MinGW kit with MinGW 15.1.0
-(`tools/install_qt_sdk_windows.py`) and zlib 1.4, then runs
+(`tools/install_qt_sdk_windows.py`), the patched QtBase built with that kit
+(`tools/install_patched_qt_windows.sh`, SQLite driver only) and zlib 1.4, then runs
 `tools/build_windows_package.sh`. It gates on building both programs, all eleven
 Qt Test suites, `windeployqt` packaging and a smoke test of the extracted ZIP with no Qt or
 MinGW on `PATH`. The Python contracts check the Linux pipeline tooling and run in the Linux job.
@@ -71,9 +74,27 @@ Artifacts are available in the workflow run's **Artifacts** section:
 - `windows-x86_64`: Windows ZIP and its checksum, uploaded only on success and
   retained for 7 days.
 
-The workflow is bounded to 360 minutes. System/compiler packages are currently
-resolved by Ubuntu apt; the remaining environment lock work is tracked in
-[the dependency inventory](DEPENDENCIES.md).
+The Linux job is bounded to 360 minutes and the Windows job to 180. System/compiler packages are
+resolved by Ubuntu apt. They are recorded for each run but not version-locked; see the
+[known limitation](DEPENDENCIES.md#known-limitation).
+
+## Quality badges
+
+The `quality-badges` job runs only for pushes to `main`, after the Linux and Windows
+jobs pass. The Linux job reads the line, branch and mutation values from the raw gate
+reports with [`tools/quality_badge_metrics.py`](../tools/quality_badge_metrics.py),
+which refuses reports whose coverage or mutation gate did not pass. The badge job then:
+
+1. Checks that each value is a percentage with two decimals.
+2. Stops without publishing if a successful `main` push run with a higher run number
+   exists, so rerunning an old run cannot replace newer values.
+3. Publishes three check runs on the commit, with a link to the CI run.
+4. Writes `line-coverage.json`, `branch-coverage.json` and `mutation-score.json` to the
+   `badges` branch. The README badges read these files, so they keep the last passing
+   result while a newer run is in progress.
+
+The `badges` branch contains no workflows and does not start CI. Do not edit its files
+by hand.
 
 ## Repository security
 

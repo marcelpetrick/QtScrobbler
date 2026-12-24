@@ -1,3 +1,17 @@
+* version 0.15.48 (2026-12-24)
+- Keep the track list unchanged while a submission is running. Removing a row
+  could crash the program or mark the wrong track as sent.
+- Cancel the submission when its progress window is closed. A server that did not
+  answer left the main window locked.
+- Clear the table after a failed import instead of leaving old rows editable.
+- Warn when tracks were submitted but could not be cleared from their log or
+  player. The command line then exits with status 3.
+- Ignore stored proxy ports and UTC offsets that are out of range.
+- Stop the Qt build if a security patch does not change the source.
+- Check an import of the example log from the extracted package.
+- Trace every product requirement to its evidence and document the manual
+  Last.fm and device checks.
+
 * version 0.15.45 (2026-12-23)
 - Rebuild the bundled Qt 6.12.1 runtimes with Qt's fixes for
   CVE-2026-124650 and CVE-2026-134946. Verify the patched libraries in the

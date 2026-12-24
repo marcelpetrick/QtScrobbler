@@ -1,6 +1,6 @@
 # Dependency inventory
 
-Latest review 2026-12-23 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
+Latest review 2026-12-24 used upstream release APIs, package registries, and SDK checksums. `plan.md` tracks the
 remaining qualification work. Build compatibility minima and exact tested SDK versions
 serve different purposes: CMake permits compatible consumers; provisioning pins the SDK.
 
@@ -10,8 +10,8 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | Qt for Windows (release ZIP) | Absent | 6.12.1 MinGW kit with MinGW 15.1.0 (`15.1.0-202610271023`) | [Qt repository](https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_mingw/); five archives SHA-256 pinned in `tools/qt-sdk-windows-x86_64.sha256` |
 | Qt installer | Indirect Action provisioning | aqtinstall 3.3.0 from both Python locks | [PyPI](https://pypi.org/project/aqtinstall/3.3.0/); all five Linux SDK archives are SHA-256 pinned |
 | CMake / CTest | >=3.28; local 4.4.4 | 4.5.2 (Linux and Windows archives); compatibility floor retained | [Upstream release](https://github.com/Kitware/CMake/releases/tag/v4.5.2) |
-| libmtp | Unversioned pkg-config | 1.1.23 locally | [Upstream releases](https://github.com/libmtp/libmtp/releases); current upstream stable; CI distro package resolution still needs a reproducible pin |
-| Compiler | OS-selected | GCC 16.2.1 locally | Exact CI compiler/environment lock pending |
+| libmtp | Unversioned pkg-config | 1.1.23 locally | [Upstream releases](https://github.com/libmtp/libmtp/releases); current upstream stable; CI uses the Ubuntu package, [recorded but not locked](#known-limitation) |
+| Compiler | OS-selected | GCC 16.2.1 locally; Clang 20.1.8 in the CI quality gate | Clang is checksum-pinned; Ubuntu's GCC is [recorded but not locked](#known-limitation) |
 | pkg-config implementation | Host pkgconf 3.0.7 | Private pkgconf 3.0.11 | Checksum-pinned installer and 429 upstream checks; final project qualification pending |
 | Python | Host 3.14.7; scripts support 3.12+ | Private / Actions 3.15.3 | [Private interpreter recipe and evidence](PYTHON_TOOLCHAIN.md); exact bootstrap/source backends in requirements-bootstrap.txt |
 | Coverage frontend | Absent | gcovr 8.9 in the quality lock | [PyPI](https://pypi.org/project/gcovr/8.9/); the line and branch gate uses LLVM coverage |
@@ -21,6 +21,7 @@ serve different purposes: CMake permits compatible consumers; provisioning pins 
 | checkout Action | v4 | v7.0.1, immutable SHA | CI/release workflows |
 | upload-artifact Action | v4 | v7.0.2, immutable SHA | CI/release workflows |
 | download-artifact Action | Absent | v8.0.2, immutable SHA `9000827c…8333` | Release workflow; moves the Windows ZIP to the publishing job |
+| dependency-review-action | Absent | v5.0.1, immutable SHA `bbc44d14…21ec` | [Pull request workflow](../.github/workflows/dependency-review.yml) |
 | action-gh-release | v2 | v3.1.0, immutable SHA `b8fc24e1…65e3` | [Upstream release](https://github.com/softprops/action-gh-release/releases/tag/v3.1.0) |
 | linuxdeploy (AppImage) | Absent | 1-alpha-20251107-1, SHA-256 pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy/releases/tag/1-alpha-20251107-1); newest non-continuous release; release workflow only |
 | linuxdeploy-plugin-qt | Absent | 1-alpha-20250213-1, SHA-256 `15106be8…c92724` pinned | [Upstream release](https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/tag/1-alpha-20250213-1); newest non-continuous release; upstream publishes no digest, so the hash was measured on download (12317424 bytes, two consistent fetches); bundles Qt 6.12 into the AppImage |
@@ -36,7 +37,7 @@ and packaging checks; they are not silently claimed to be locked by a Python fil
 
 ## Qt runtime security fixes
 
-Qt 6.12.1 was the latest stable version on December 23, 2026. Build QtBase
+Qt 6.12.1 was the latest stable version on December 24, 2026. Build QtBase
 from the checksum-verified 6.12.1 source with Qt's production fixes for
 [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt)
 and [CVE-2026-134946](https://www.qt.io/security-advisories). The two installers
@@ -73,6 +74,8 @@ export PATH=/path/to/quality-tools/bin:$PATH
 tools/install_qt_sdk.sh /path/to/new/Qt /path/to/dependency-reports
 tools/install_patched_qt_linux.sh /path/to/patched-qt /path/to/qtbase-build-reports \
   /path/to/new/Qt/6.12.1/gcc_64/bin/lrelease
+# Created by the call-removal correction installer described below.
+. /path/to/mull-callfix/env.sh
 
 run_dir=$(mktemp -d "$HOME/.cache/qs-gate.XXXXXX")
 mkdir "$run_dir/tmp"
@@ -110,6 +113,23 @@ archive for the host.
 6. Record exact old/new versions, measured results and outstanding limitations in `plan.md`.
 7. Commit only after the applicable gate passes. The owner authorizes continuous pushes
    after green checks; release publication follows complete qualification.
+
+## 2026-12-24 review
+
+All 37 Python pins, the six GitHub Actions, CMake 4.5.2, Cppcheck 2.23.0, zlib 1.4 and
+Qt 6.12.1 are the latest stable versions. No pin changed.
+
+[Mull 0.40.0](https://github.com/mull-project/mull/releases/tag/0.40.0) appeared on
+2026-12-23. The owner deferred it together with all other mutation work, so
+Mull 0.39.2 stays selected.
+
+## Known limitation
+
+The Linux jobs install GCC, libmtp and other system packages with Ubuntu apt. Their
+versions are recorded for each run but not locked, so a later run can use newer
+packages. [`tools/record_runner_dependencies.sh`](../tools/record_runner_dependencies.sh)
+writes them to `runner-packages.txt` and `selected-tools.txt`. CI uploads both in the
+`quality-reports` artifact and Release in `release-logs`.
 
 ## iPod decompression dependency
 
@@ -212,9 +232,8 @@ qualification logs. See the [execution plan](plan.md) for whole-project results.
 
 Offline qualification additionally requires Linux user/network namespaces,
 util-linux `unshare`, iproute2 `ip` and `dbus-daemon`; the workflows explicitly
-install these runner packages. Their exact observed runner/package versions and
-namespace capability remain part of final environment evidence, not the Python
-lock. A private minimal session bus avoids activating the user's desktop services.
+install these runner packages. Their versions are recorded per run and are not part
+of the Python lock. A private minimal session bus avoids activating the user's desktop services.
 
 The selected interpreter is Python **3.15.3**, with official
 setup-python **v7.1.0** pinned to

@@ -5,7 +5,7 @@ as of 2026-12-11. This interpreter runs provisioning and quality scripts;
 it is not an application runtime dependency. Do not replace the operating system's
 Python. GitHub Actions selects the same exact interpreter with the immutable
 `actions/setup-python` v7.1.0 commit
-`6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`. Both workflows run Qt provisioning from a
+`6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`. The Linux jobs in both workflows run Qt provisioning from a
 virtual environment installed from the bootstrap and quality locks.
 
 Sources:

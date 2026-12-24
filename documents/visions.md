@@ -29,6 +29,9 @@ HTTP tests must not be represented as real hardware or live-service qualificatio
 
 ## Acceptance trace
 
+The [December 24 audit](ACCEPTANCE_AUDIT.md#december-24-audit) lists the evidence and
+status of each requirement above, including the open owner checks.
+
 plan.md is the execution record and requirements trace: P1 covers dependencies and
 Qt; P2–P5 cover test isolation and product contracts; P6 and P7 cover measured coverage
 and mutation; P8 covers the complete pipeline and documentation; P9 covers packaging,

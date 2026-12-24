@@ -61,7 +61,8 @@ Full reports must start fresh; keep previous reports as historical evidence.
 Current direct checks:
 
 ```sh
-cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/gcc_64
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1/gcc_64 -DZLIB_ROOT=/path/to/zlib
 cmake --build build --parallel 4
 ctest --test-dir build --output-on-failure --no-tests=error
 timeout 5 ./build/scrobbler --help

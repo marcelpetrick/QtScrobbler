@@ -58,7 +58,8 @@ passed. [GitHub releases](https://github.com/marcelpetrick/QtScrobbler/releases)
   `qtscrob.exe` (GUI) or `scrobbler.exe` (CLI); bundles Qt 6.12 and the MinGW runtime.
 
 For the patched Qt 6.12.1 builds described in the [dependency inventory](documents/DEPENDENCIES.md),
-the AppImage and Windows ZIP are accompanied by the corresponding QtBase source.
+the AppImage and Windows ZIP are accompanied by the corresponding QtBase source,
+`qtbase-6.12.1-patched-source.tar.xz`.
 The Linux tarball uses the Qt libraries installed on your system.
 
 Verify a download alongside its `.sha256` file. On Linux, run
@@ -88,6 +89,9 @@ Install the locked Python tools and native analyzers from the
 python3 tools/install_cmake.py --prefix /path/to/cmake
 python3 tools/install_aux_tools.py --prefix /path/to/aux-tools
 export PATH=/path/to/cmake/bin:/path/to/aux-tools/bin:$PATH
+tools/install_qt_sdk.sh /path/to/new/Qt /path/to/dependency-reports
+tools/install_patched_qt_linux.sh /path/to/patched-qt /path/to/qtbase-build-reports \
+  /path/to/new/Qt/6.12.1/gcc_64/bin/lrelease
 python3 tools/install_mutation_toolchain.py --prefix /path/to/native-tools
 python3 tools/install_mull_callfix.py --toolchain-prefix /path/to/native-tools --prefix /path/to/mull-callfix
 . /path/to/mull-callfix/env.sh

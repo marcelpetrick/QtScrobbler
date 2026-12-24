@@ -1,4 +1,105 @@
-# Acceptance evidence audit — 2026-11-17
+# Acceptance evidence audit
+
+## December 24 audit
+
+This audit traces every requirement in the [product vision](visions.md) to evidence
+for v0.15.45 (`50774cb`). It read the source, tests and workflows and did not rerun
+the gate or query GitHub. The run results below were supplied by the release
+coordinator:
+
+- [CI 51419782970](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51419782970)
+  passed: 29 CTest suites, 2739/2749 lines, 1060/1066 branches and 1407/1733
+  assertion-killed mutants (81.189%).
+- [Release 51438818259](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51438818259)
+  passed and published [v0.15.45](https://github.com/marcelpetrick/QtScrobbler/releases/tag/v0.15.45).
+
+MET means that the named evidence covers the requirement. MET (limit) adds a stated
+limit. OPEN means that evidence is missing; the last column says what closes it.
+
+### Product
+
+| Requirement | Evidence | Status |
+| --- | --- | --- |
+| GPLv2 native Qt application | [LICENSE](../LICENSE), [COPYING](../COPYING); the docs stage in [run_quality_checks.py](../tools/run_quality_checks.py) requires the version 2 text; [CMakeLists.txt](../CMakeLists.txt) | MET |
+| Import log histories | [test_parse_log.cpp](../tests/test_parse_log.cpp): `example`, `versionAndTimezone`, `malformedRowsAreSkippedWithoutLosingValidTracks` | MET |
+| Import iPod histories | [test_parse_ipod.cpp](../tests/test_parse_ipod.cpp): `validDatabase`, `malformedInput`, `truncationSweep`; synthetic files | MET in simulation; device check OPEN below |
+| Import MTP histories | [test_parse_mtp.cpp](../tests/test_parse_mtp.cpp): `importsExactFieldsAndFreesEveryTrack`, `defaultsRetainRealAdapter`; simulated devices | MET in simulation; device check OPEN below |
+| Inspect and edit tracks | [test_gui.cpp](../tests/test_gui.cpp): `loadedTableShowsEveryTrackField`, `editAllFieldsAndRejectInvalidValues`, `deleteSelectionAndReimport` | MET |
+| Submit to configured services from the GUI and the CLI | `submissionProgress` in [test_gui.cpp](../tests/test_gui.cpp), `upload` in [test_cli.cpp](../tests/test_cli.cpp), `libreFmHandshakeUsesHttps` in [test_submit.cpp](../tests/test_submit.cpp); loopback services | MET in simulation; live check OPEN below |
+
+### Initiative
+
+| Requirement | Evidence | Status |
+| --- | --- | --- |
+| Provisioned and exercised stable Qt 6.12 SDK | [install_qt_sdk.sh](../tools/install_qt_sdk.sh), [install_patched_qt_linux.sh](../tools/install_patched_qt_linux.sh) and the Windows equivalents; CI builds and tests with 6.12.1; `importEditAndClose` compares the runtime with the build version | MET |
+| Reviewed dependencies, exact versions, reproducible provisioning | [Dependency inventory](DEPENDENCIES.md), including the 2026-12-24 review | MET (limit): Ubuntu apt packages are recorded per run, not version-locked |
+| GUI import, edit and settings | `importEditAndClose`, `settingsSaveCancelAndReopen` in [test_gui.cpp](../tests/test_gui.cpp) | MET |
+| GUI timestamps | `recalculateFromDisplayedTime`, `timestampEditsRespectStorageBounds`, `settingsPositiveTimezoneAndRecalculation` in [test_gui.cpp](../tests/test_gui.cpp) | MET |
+| GUI submit and cancel | `submissionProgress` in [test_gui.cpp](../tests/test_gui.cpp): success, failure and cancel rows | MET |
+| CLI import, settings, timestamps and submit | [test_cli.cpp](../tests/test_cli.cpp): `upload` (configuration file, `-n`, `-r` and `-t` rows), `badConfiguration`, `parserFailures`, `rejectedSubmission` | MET. The CLI has no edit or cancel command |
+| Cancel in the shared controller | `cancellationDuringHandshakeIsRepeatable`, `cancelWithoutSitesRetainsTracks` in [test_scrobble.cpp](../tests/test_scrobble.cpp); `cancellation` in [test_submit.cpp](../tests/test_submit.cpp) | MET |
+| Deterministic offline tests without credentials or devices | [run_offline.py](../tools/run_offline.py) and `test_real_namespace_has_loopback_http_and_no_external_route` in [test_offline_runner.py](../tests/test_offline_runner.py); [http_fixture.h](../tests/http_fixture.h); wrapped libmtp calls in [tests/CMakeLists.txt](../tests/CMakeLists.txt) | MET |
+| At least 99% line coverage | 2739/2749 (99.636%), CI 51419782970 | MET |
+| At least 99% raw branch coverage, gated separately | 1060/1066 (99.437%), CI 51419782970; `test_default_line_and_branch_targets_have_independent_boundaries` in [test_coverage_tools.py](../tests/test_coverage_tools.py) | MET |
+| Scope covers the CLI, GUI, library and MTP code | `test_complete_production_scope_includes_unexecuted_mtp` in [test_quality_checks.py](../tests/test_quality_checks.py); [run_coverage.py](../tools/run_coverage.py) fails on missing production files | MET |
+| Qualified native mutation testing | [check_mutation_toolchain.py](../tools/check_mutation_toolchain.py) preflight; `test_failed_semantic_preflight_blocks_untrusted_campaign` in [test_pipeline.py](../tests/test_pipeline.py) | MET |
+| All mutation outcomes retained | [mutation_score.py](../tools/mutation_score.py); CI keeps the reports in the `quality-reports` artifact for 30 days | MET |
+| At least 65% assertion kills, 80% enforced | 1407/1733 (81.189%), CI 51419782970; `MUTATION_MINIMUM=80` in [localPipeline.sh](../localPipeline.sh) | MET |
+| Unexplained crashes and timeouts are not kills | `test_timeout_crash_and_unexplained_failure_are_not_kills` in [test_mutation_score.py](../tests/test_mutation_score.py) | MET |
+| Same complete pipeline locally and in Actions | [ci.yml](../.github/workflows/ci.yml) runs `./localPipeline.sh --noRun --noOpen`; [measured results](QUALITY.md#measured-results) | MET (limit): the measured rows are 0.15.44 locally and 0.15.45 in CI; plan.md records the local 0.15.45 gate as passed without its numbers |
+| Release packaging and extracted-artifact checks | Package stage in [run_quality_checks.py](../tools/run_quality_checks.py); [release.yml](../.github/workflows/release.yml); Release 51438818259 | MET |
+| Missing checks fail | [test_pipeline.py](../tests/test_pipeline.py): `test_full_gate_runs_each_stage_and_propagates_failures`, `test_missing_suite_is_fatal`, `test_successful_ctest_without_junit_fails`, `test_missing_native_compilers_fail_preflight` | MET |
+| Current setup, usage, architecture, API, dependency and quality documentation | [Documentation index](README.md); the docs stage checks local links, code fences and Doxygen warnings | MET (limit): the docs stage does not check whether the text is still true |
+| Truthful badges | [quality_badge_metrics.py](../tools/quality_badge_metrics.py), `test_badges_require_both_passing_raw_reports` in [test_quality_checks.py](../tests/test_quality_checks.py), [badge job](GITHUB_ACTIONS.md#quality-badges) | MET |
+| Screenshot from the running application | [capture_screenshot.sh](../tools/capture_screenshot.sh), [screenshot](images/qtscrobbler.png) | MET |
+| Atomic conventional commits on `main` | `git log c3fbd8f..50774cb` | MET |
+| plan.md updated with each implementation commit | 118 of the 119 commits in `c3fbd8f..50774cb` change the plan, counting its earlier location at the repository root | MET (limit): `c7378b8`, a test fix, did not update it |
+| Push after green checks and inspect the Actions results | [plan.md](plan.md) records the local gates and the CI results, including failed runs such as 51372566603 and their fixes | MET |
+| Evidence-based review | [Review findings](REVIEW.md#review-of-v01513-to-v01545--2026-12-24) cover every change up to v0.15.45 and the fixes for 0.15.48 | MET |
+| Repository About review | [GitHub About](GITHUB_ABOUT.md), confirmed through the API on 2026-12-22 | MET |
+| All work pushed and a clean working tree | The release step in [plan.md](plan.md) records the pushed commit and its CI run | Checked at each release |
+
+### Boundaries
+
+| Requirement | Evidence | Status |
+| --- | --- | --- |
+| No containers or GHCR | No Docker or GHCR reference in the workflows, `tools/` or `localPipeline.sh` | MET |
+| GPLv2 preserved | [LICENSE](../LICENSE), [COPYING](../COPYING) | MET |
+| Merge, tag and release only with authorization | [AGENTS.md](../AGENTS.md) records the rule and plan.md the release authorization. [release.yml](../.github/workflows/release.yml) needs a version tag or a manual start | MET |
+| Simulations not presented as real qualification | [Acceptance scope](ACCEPTANCE.md#workflow-coverage) labels simulated services and devices | MET |
+
+### Open owner checks
+
+Only the owner can do these checks, with their own account and devices. The
+[manual procedure](ACCEPTANCE.md#manual-owner-checks) describes them.
+
+| Check | Status |
+| --- | --- |
+| Live Last.fm submission | OPEN (owner only) |
+| Physical iPod import | OPEN (owner only) |
+| Physical MTP import | OPEN (owner only) |
+
+### Superseded plan items
+
+plan.md marks these items as superseded and refers to this audit:
+
+| Plan item | Replaced by |
+| --- | --- |
+| December 11 dependency review, and the earlier review of all tools | The 2026-12-24 review in the [dependency inventory](DEPENDENCIES.md#2026-12-24-review) |
+| December 11 gate and release; first release after `v0.13.69` | v0.15.45 with the CI and Release runs above |
+| No new public failures | The standing rule in [AGENTS.md](../AGENTS.md). Public runs did fail after it was written; the latest CI and Release runs pass |
+| Version bump on every commit | The version hook procedure in [AGENTS.md](../AGENTS.md) |
+| 95% line and branch thresholds; coverage baseline and ratchet steps | The enforced 99% line and 99% branch gates |
+| Widget snapshots and golden images | Not adopted. The GUI tests assert behavior and layout properties directly |
+| Tests for the remaining mutation survivors | The 80% gate is met. The owner deferred further mutation work |
+
+## Historical audit from 2026-11-17
+
+The sections below describe the 0.13.x state and stay unchanged as history. The gaps
+they name in oversized responses and external network access are closed by
+`responseSizeBoundary` and `oversizedStreamingResponseAbortsBeforeServerFinishes` in
+[test_submit.cpp](../tests/test_submit.cpp) and by the offline runner. Randomized
+suite order passed three times on 0.13.75; no randomized run is recorded for 0.15.45.
 
 This audit reads the current source, tests, CMake registrations, documentation and
 retained historical reports. It does not run a new build or certify the pending

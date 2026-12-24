@@ -24,5 +24,5 @@ Start with the [project overview](../README.md) for the application, screenshot,
 Contribution and execution rules stay in [AGENTS.md](../AGENTS.md) at the repository root.
 
 - The [2026-11-17 dependency review](DEPENDENCY_REVIEW_2026-11-17.md) records the earlier upstream audit. See the [dependency inventory](DEPENDENCIES.md) for current pins.
-- The [2026-11-17 acceptance audit](ACCEPTANCE_AUDIT.md) records evidence and open checks at that checkpoint.
+- The [acceptance audit](ACCEPTANCE_AUDIT.md) traces each requirement to evidence and lists open owner checks. It includes the 2026-11-17 history.
 - [Python toolchain](PYTHON_TOOLCHAIN.md) documents the selected private interpreter and exact source-wheel bootstrap.

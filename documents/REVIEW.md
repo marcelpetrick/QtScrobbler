@@ -74,3 +74,21 @@ The focused fixes and regressions are resolved locally. The release verdict stil
 depends on the complete candidate gate, green CI on main, and the Release workflow.
 The composed C++23 environment and updated mutation tests require their own fresh
 whole-campaign reports.
+
+## Review of v0.15.13 to v0.15.45 — 2026-12-24
+
+Two independent read-only reviews covered `v0.15.13..v0.15.28` and
+`v0.15.28..v0.15.45`. Two more covered the fixes before they were committed.
+Neither release range introduced a C++ regression.
+
+| Priority | Category | Verified failure and resolution |
+| --- | --- | --- |
+| High | Code | Removing a row during a submission shifted the positions that the pending reply marks as sent. It could write past the list or skip a track. The controller now refuses the removal and the window locks editing until the submission ends. |
+| Medium | Code | Closing the progress window hid the only way to cancel, so a server that never answered left the window locked. Closing it now cancels the submission. |
+| Medium | Code | A failed import cleared the tracks but kept their rows, so editing one used an empty list. The table is now reloaded. |
+| Medium | Code | A log or player that could not be cleared was reported as plain success, so the next import sent the same plays again. The GUI warns and the CLI exits with 3. |
+| Medium | Code | `git apply` skipped the Qt security patches without an error below another Git work tree. Both installers now require a changed source. CI and the published packages build outside a work tree. |
+| Low | Code | Stored ports and UTC offsets outside their range wrapped or produced offsets that the settings dialog could not show. They now fall back to 0. |
+| Low | Code | Republishing an old tag used that tag's AppImage script without the newer checks, and rerunning an old CI run replaced newer badges. Both are fixed. |
+
+All findings have regression tests. No verified finding remains open.

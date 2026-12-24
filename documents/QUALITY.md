@@ -114,6 +114,8 @@ display, settings, credentials or devices.
 
 | Snapshot | Lines | Branches | Assertion-killed mutants | Complete gate |
 | --- | ---: | ---: | ---: | --- |
+| 0.15.45 (Mull 0.39.2), [main CI](https://github.com/marcelpetrick/QtScrobbler/actions/runs/51419782970) | 2739/2749 (99.636%) | 1060/1066 (99.437%) | 1407/1733 (81.189%) | PASS |
+| 0.15.44 (Mull 0.39.2), complete local | 2739/2749 (99.636%) | 1060/1066 (99.437%) | 1409/1733 (81.304%) | PASS |
 | 0.15.11 (Mull 0.39.1), exact local | 2725/2752 (99.019%) | 1037/1073 (96.645%) | 1390/1734 (80.161%) | PASS |
 | 0.15.17 (Mull 0.39.1), exact local | 2727/2754 (99.020%) | 1041/1077 (96.657%) | 1389/1735 (80.058%) | PASS |
 | 0.15.19 (Mull 0.39.1), complete local | 2727/2754 (99.020%) | 1041/1077 (96.657%) | 1390/1735 (80.115%) | PASS |
@@ -126,6 +128,8 @@ display, settings, credentials or devices.
 | 0.14.0 C++23, exact local | 2748/2775 (99.027%) | 1037/1073 (96.645%) | 1385/1775 (78.028%) | PASS |
 | 0.13.85, exact local | 2748/2775 (99.027%) | 1037/1073 (96.645%) | 1384/1775 (77.971%) | PASS |
 | 0.13.85, [main CI](https://github.com/marcelpetrick/QtScrobbler/actions/runs/44278965577) | 2748/2775 (99.027%) | 1037/1073 (96.645%) | 1381/1775 (77.802%) | PASS |
+
+The branch gate rose from 95% to 99% in 0.15.25. Older rows passed the 95% gate.
 
 0.15.9 removed write-only state, which shrank the denominators by 13 lines
 and 15 mutants. Mull 0.39.1 generated the same 1,734 mutants as 0.38.0 for

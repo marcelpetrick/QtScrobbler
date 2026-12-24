@@ -9,7 +9,7 @@ it is not a project-wide score. `plan.md` tracks the remaining test and gate wor
 
 ## Toolchain
 
-Mull 0.39.1 is the selected stable engine (0.38.0 until 0.15.11). Its published Linux compiler plugin is
+Mull 0.39.2 is the selected stable engine since 0.15.44 (0.39.1 since 0.15.11, 0.38.0 before). Its published Linux compiler plugin is
 built against LLVM 20.1.2. The pinned LLVM 20.1.8 compiler was qualified against this
 plugin using actual Qt Test assertions. The host's Clang 23 cannot load that plugin.
 The installer includes matching LLVM coverage tools so coverage builds use the same
@@ -40,7 +40,7 @@ The ICU installer can fetch the same checksum-pinned package from
 [Ubuntu Snapshot](https://snapshot.ubuntu.com/ubuntu/20261208T000000Z/pool/main/i/icu/libicu74_74.2-1ubuntu3.3_amd64.deb) if the
 archive removes this version.
 The Mull engine and LLVM 20 plugin come from the
-[Mull 0.39.1 release](https://github.com/mull-project/mull/releases/tag/0.39.1).
+[Mull 0.39.2 release](https://github.com/mull-project/mull/releases/tag/0.39.2).
 Checksums are literal reviewed inputs in `tools/install_mutation_toolchain.py`.
 Mull 0.39 records and reuses mutant results by default, and a cached kill stays
 killed after the code changes. Every runner command passes `--no-cache`, so each
@@ -56,7 +56,7 @@ sanitizer, coverage and mutation output directories separate.
 
 ```sh
 . /path/to/mull-callfix/env.sh
-export QTSCROBBLER_QT_PREFIX=/path/to/Qt/6.12.1/gcc_64 ZLIB_ROOT=/path/to/zlib
+export QTSCROBBLER_QT_PREFIX=/path/to/patched-qt ZLIB_ROOT=/path/to/zlib
 mkdir -p "$HOME/.cache"
 run_dir=$(mktemp -d "$HOME/.cache/qtscrobbler-mutation.XXXXXX")
 mkdir "$run_dir/tmp"
@@ -200,6 +200,7 @@ This section is append-only. New evidence adds a dated row and preserves old res
 | 2026-12-07 | Complete gate on the exact Libre.fm and ICU recovery snapshot, 0.15.17 | 1389/1735 (80.058%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 | 2026-12-07 | Complete local gate on the 0.15.19 dependency refresh | 1390/1735 (80.115%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 | 2026-12-08 | Complete 0.15.20 gates with stronger MTP assertions | 1398/1735 (80.576%) locally and 1399/1735 (80.634%) in [main CI](https://github.com/marcelpetrick/QtScrobbler/actions/runs/48030607179) | All mandatory stages passed at the 80% ratchet. |
+| 2026-12-23 | Complete local gate on 0.15.44 with Mull 0.39.2 | 1409/1733 (81.304%) assertion-killed | All mandatory stages passed at the 80% ratchet. |
 
 The spike's exact failures were `chronologicalOrdering`: reversal made
 `entry_less_than(earlier, later)` false; an inclusive comparison made equal timestamps
@@ -281,8 +282,10 @@ and after execution. Cached compiler selections and production commands must mat
 the exact proved compiler wrapper. `LD_LIBRARY_PATH`/`LD_PRELOAD` changes invalidate
 the evidence. Missing/changed reports and phantom or duplicate probe mutants fail.
 
-The default pipeline uses four bounded mutation workers and a 7200-second per-command
-bound, with a 360-minute CI job cap. These are execution limits, not assertions that a
+The pipeline passes `QTSCROBBLER_JOBS` to the runner as `--workers`. Without that
+variable it uses the number of processors; CI sets 4, the same value as in `mull.yml`.
+`run_mutation_tests.py` alone defaults to 2 workers. The pipeline sets a 7200-second
+per-command bound, and the CI job is capped at 360 minutes. These are execution limits, not assertions that a
 full campaign has completed. Test duration and raw timeout/crash outcomes remain visible.
 Source coverage stays in the separate mapped LLVM build, and independent exact source
 positions classify survivors without changing kills or the denominator.
